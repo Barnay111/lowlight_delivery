@@ -1,0 +1,211 @@
+import SwiftUI
+
+// MARK: - Special Offer Promo Banner (matching Screenshot 1)
+struct PromoBannerView: View {
+    var onOrderNow: () -> Void = {}
+    @ObservedObject var localizationManager = LocalizationManager.shared
+    
+    var body: some View {
+        ZStack(alignment: .trailing) {
+            // Gradient Background
+            RoundedRectangle(cornerRadius: AppMetrics.cardRadius)
+                .fill(AppColor.bannerGradient)
+                .frame(height: 148)
+            
+            // Content
+            HStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(tr("promo_discount"))
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundColor(.white)
+                    
+                    Text(tr("promo_subtitle"))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(.white.opacity(0.95))
+                    
+                    Button(action: onOrderNow) {
+                        Text(tr("order_now"))
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(AppColor.primary)
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 9)
+                            .background(Color.white)
+                            .clipShape(Capsule())
+                            .shadow(color: Color.black.opacity(0.08), radius: 4, x: 0, y: 2)
+                    }
+                }
+                .padding(.leading, 20)
+                
+                Spacer()
+                
+                // Burger Photo from Unsplash
+                ZStack {
+                    Circle()
+                        .fill(Color.white.opacity(0.12))
+                        .frame(width: 130, height: 130)
+                    
+                    if UIImage(named: "banner_burger") != nil {
+                        Image("banner_burger")
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 120, height: 120)
+                            .clipShape(Circle())
+                            .overlay(
+                                Circle()
+                                    .stroke(Color.white.opacity(0.4), lineWidth: 2)
+                            )
+                            .shadow(color: Color.black.opacity(0.25), radius: 8, x: 0, y: 4)
+                    } else {
+                        Text("🍔")
+                            .font(.system(size: 76))
+                    }
+                }
+                .padding(.trailing, 14)
+            }
+        }
+        .frame(height: 148)
+        .cardShadow()
+    }
+}
+
+// MARK: - Category Item & Strip with Multilingual Names (matching Screenshot 1)
+struct CategoriesView: View {
+    let categories: [FoodCategory]
+    @Binding var selectedCategoryId: String?
+    var onSeeAll: () -> Void = {}
+    @ObservedObject var localizationManager = LocalizationManager.shared
+    
+    var body: some View {
+        VStack(spacing: 12) {
+            // Header
+            HStack {
+                Text(tr("categories"))
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundColor(AppColor.textPrimary)
+                
+                Spacer()
+                
+                Button(action: onSeeAll) {
+                    Text(tr("see_all"))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(AppColor.primary)
+                }
+            }
+            
+            // Categories Horizontal List
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 18) {
+                    ForEach(categories) { category in
+                        Button(action: {
+                            if selectedCategoryId == category.id {
+                                selectedCategoryId = nil
+                            } else {
+                                selectedCategoryId = category.id
+                            }
+                        }) {
+                            VStack(spacing: 8) {
+                                ZStack {
+                                    if UIImage(named: category.imageName) != nil {
+                                        Image(category.imageName)
+                                            .resizable()
+                                            .scaledToFill()
+                                            .frame(width: 60, height: 60)
+                                            .clipShape(Circle())
+                                            .overlay(
+                                                Circle()
+                                                    .stroke(selectedCategoryId == category.id ? AppColor.primary : Color.white, lineWidth: selectedCategoryId == category.id ? 2.5 : 1.5)
+                                            )
+                                            .shadow(color: Color.black.opacity(0.08), radius: 5, x: 0, y: 3)
+                                    } else {
+                                        Circle()
+                                            .fill(AppColor.cardBackground)
+                                            .frame(width: 60, height: 60)
+                                            .overlay(
+                                                Text(category.iconEmoji)
+                                                    .font(.system(size: 26))
+                                            )
+                                    }
+                                }
+                                
+                                Text(category.name)
+                                    .font(.system(size: 12, weight: selectedCategoryId == category.id ? .semibold : .medium))
+                                    .foregroundColor(selectedCategoryId == category.id ? AppColor.primary : AppColor.textSecondary)
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 2)
+                .padding(.vertical, 4)
+            }
+        }
+    }
+}
+
+// MARK: - Restaurant Card Component with Official Brand Logos (matching Screenshot 1 & 2)
+struct RestaurantCardView: View {
+    let restaurant: Restaurant
+    var onSelect: () -> Void
+    @ObservedObject var favoritesManager = FavoritesManager.shared
+    @ObservedObject var localizationManager = LocalizationManager.shared
+    
+    var body: some View {
+        Button(action: onSelect) {
+            HStack(spacing: 14) {
+                // Left thumbnail with official logo
+                FoodVisualView(type: restaurant.imageUrl, size: 76)
+                
+                // Details
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(restaurant.name)
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundColor(AppColor.textPrimary)
+                        .lineLimit(1)
+                    
+                    HStack(spacing: 4) {
+                        Image(systemName: "star.fill")
+                            .font(.system(size: 11))
+                            .foregroundColor(AppColor.ratingGold)
+                        
+                        Text(restaurant.formattedRating)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(AppColor.textPrimary)
+                    }
+                    
+                    HStack(spacing: 5) {
+                        Text("🔥")
+                            .font(.system(size: 11))
+                        
+                        Text(restaurant.deliveryTimeDisplay)
+                            .font(.system(size: 12))
+                            .foregroundColor(AppColor.textSecondary)
+                    }
+                    
+                    Text(restaurant.cuisineAndPriceDisplay)
+                        .font(.system(size: 12))
+                        .foregroundColor(AppColor.textSecondary)
+                        .lineLimit(1)
+                }
+                
+                Spacer()
+                
+                // Favorite Heart Button
+                VStack {
+                    Button(action: {
+                        favoritesManager.toggleFavorite(restaurantId: restaurant.id)
+                    }) {
+                        Image(systemName: favoritesManager.isFavorite(restaurantId: restaurant.id) ? "heart.fill" : "heart")
+                            .font(.system(size: 18))
+                            .foregroundColor(favoritesManager.isFavorite(restaurantId: restaurant.id) ? AppColor.primary : AppColor.textMuted)
+                            .padding(6)
+                    }
+                    Spacer()
+                }
+            }
+            .padding(12)
+            .background(AppColor.cardBackground)
+            .clipShape(RoundedRectangle(cornerRadius: AppMetrics.cardRadius))
+            .cardShadow()
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+}

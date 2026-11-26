@@ -1,0 +1,19 @@
+# Secrets and environment
+.env
+*.env.local
+
+# Compiled output
+target/
+*.jar
+*.war
+*.class
+
+# Uploaded files
+uploads/
+
+# OS and IDE files
+.DS_Store
+.idea/
+*.iml
+.vscode/
+*.log

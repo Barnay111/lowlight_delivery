@@ -1,0 +1,131 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: fang-backend
+  servlet:
+    multipart:
+      # Matches the 10 MB source-file cap enforced in UploadController.
+      max-file-size: 10MB
+      max-request-size: 12MB
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${DB_NAME:fang}
+    username: ${DB_USER:fang}
+    password: ${DB_PASSWORD:fang}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6380}
+
+fang:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-change-me-dev-only-change-me-32bytes}
+    access-token-ttl-minutes: 30
+    refresh-token-ttl-days: 30
+  google:
+    # OAuth client ID(s) from Google Cloud Console; must match the audience Google
+    # signs into the ID token sent by the iOS app's GoogleSignIn SDK. Real value lives in
+    # .env (GOOGLE_CLIENT_ID) - blank here makes Google sign-in fail loudly, not silently.
+    client-id: ${GOOGLE_CLIENT_ID:}
+  telegram:
+    # Telegram bot — sends OTP login codes and links phone numbers via /start + contact
+    # share. Real token lives in .env (TELEGRAM_BOT_TOKEN), never in source.
+    bot-token: ${TELEGRAM_BOT_TOKEN:}
+    bot-username: ${TELEGRAM_BOT_USERNAME:fangapp_bot}
+    otp-ttl-seconds: 180
+  mobizon:
+    # api.mobizon.kz — SMS fallback channel for OTP login (see MobizonSmsClient).
+    # Real key lives in .env (MOBIZON_API_KEY), never in source.
+    api-key: ${MOBIZON_API_KEY:}
+  whatsapp:
+    # Meta WhatsApp Cloud API
+    verify-token: ${WHATSAPP_VERIFY_TOKEN:my_secret_verify_token_123}
+    access-token: ${WHATSAPP_ACCESS_TOKEN:}
+    phone-number-id: ${WHATSAPP_PHONE_NUMBER_ID:}
+    api-version: ${WHATSAPP_API_VERSION:v21.0}
+    template-name: ${WHATSAPP_TEMPLATE_NAME:}
+    language-code: ${WHATSAPP_LANGUAGE_CODE:ru}
+  payments:
+    webhook-secret: ${PAYMENTS_WEBHOOK_SECRET:dev-webhook-secret}
+  uploads:
+    dir: ${UPLOADS_DIR:uploads}
+  r2:
+    # Cloudflare R2 (S3-compatible). Blank endpoint disables the integration and makes
+    # the upload endpoint fail loudly rather than silently writing nowhere.
+    endpoint: ${R2_ENDPOINT:}
+    access-key-id: ${R2_ACCESS_KEY_ID:}
+    secret-access-key: ${R2_SECRET_ACCESS_KEY:}
+    bucket: ${R2_BUCKET_NAME:}
+    public-domain: ${R2_PUBLIC_DOMAIN:}
+    key-prefix: dishes
+    # Objects are immutable (UUID in the key), so they can be cached for a year.
+    cache-control: public, max-age=31536000
+  iiko:
+    base-url: ${IIKO_API_BASE_URL:https://api-ru.iiko.services}
+    default-api-login: ${IIKO_API_LOGIN:}
+    connect-timeout-seconds: 10
+    read-timeout-seconds: 30
+    token-cache-ttl-minutes: 50
+
+# Keep mazir alias mapping for smooth backwards compatibility
+mazir:
+  iiko:
+    base-url: ${IIKO_API_BASE_URL:https://api-ru.iiko.services}
+    default-api-login: ${IIKO_API_LOGIN:}
+    connect-timeout-seconds: 10
+    read-timeout-seconds: 30
+    token-cache-ttl-minutes: 50
+  jwt:
+    secret: ${JWT_SECRET:dev-only-change-me-dev-only-change-me-32bytes}
+    access-token-ttl-minutes: 30
+    refresh-token-ttl-days: 30
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}
+  telegram:
+    bot-token: ${TELEGRAM_BOT_TOKEN:}
+    bot-username: ${TELEGRAM_BOT_USERNAME:fangapp_bot}
+    otp-ttl-seconds: 180
+  mobizon:
+    api-key: ${MOBIZON_API_KEY:}
+  whatsapp:
+    verify-token: ${WHATSAPP_VERIFY_TOKEN:my_secret_verify_token_123}
+    access-token: ${WHATSAPP_ACCESS_TOKEN:}
+    phone-number-id: ${WHATSAPP_PHONE_NUMBER_ID:}
+    api-version: ${WHATSAPP_API_VERSION:v21.0}
+    template-name: ${WHATSAPP_TEMPLATE_NAME:}
+    language-code: ${WHATSAPP_LANGUAGE_CODE:ru}
+  payments:
+    webhook-secret: ${PAYMENTS_WEBHOOK_SECRET:dev-webhook-secret}
+  uploads:
+    dir: ${UPLOADS_DIR:uploads}
+  r2:
+    endpoint: ${R2_ENDPOINT:}
+    access-key-id: ${R2_ACCESS_KEY_ID:}
+    secret-access-key: ${R2_SECRET_ACCESS_KEY:}
+    bucket: ${R2_BUCKET_NAME:}
+    public-domain: ${R2_PUBLIC_DOMAIN:}
+    key-prefix: dishes
+    cache-control: public, max-age=31536000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    root: INFO
+    kz.fangapp.backend: DEBUG
+

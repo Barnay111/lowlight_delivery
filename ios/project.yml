@@ -1,0 +1,24 @@
+name: FangDelivery
+options:
+  bundleIdPrefix: kz.fangapp
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  FangDelivery:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - FangDelivery
+    settings:
+      base:
+        PRODUCT_NAME: "FangDelivery"
+        PRODUCT_BUNDLE_IDENTIFIER: "kz.fangapp.delivery"
+        INFOPLIST_KEY_CFBundleDisplayName: "Fang Delivery"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait"
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_IDENTITY: ""
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGNING_ALLOWED: NO
