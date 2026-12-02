@@ -155,18 +155,21 @@ struct RestaurantDetailScreen: View {
 
     private var heroBanner: some View {
         ZStack(alignment: .bottomLeading) {
-            Group {
-                if UIImage(named: coverImageName) != nil {
-                    Image(coverImageName)
-                        .resizable()
-                        .scaledToFill()
-                } else {
-                    AppColor.bannerGradient
+            // The image lives in an overlay so its natural (wider-than-screen) size from
+            // .scaledToFill() can't widen the page: the frame is set by the screen, not the photo.
+            Color.clear
+                .frame(maxWidth: .infinity)
+                .frame(height: heroHeight)
+                .overlay {
+                    if UIImage(named: coverImageName) != nil {
+                        Image(coverImageName)
+                            .resizable()
+                            .scaledToFill()
+                    } else {
+                        AppColor.bannerGradient
+                    }
                 }
-            }
-            .frame(height: heroHeight)
-            .frame(maxWidth: .infinity)
-            .clipped()
+                .clipped()
             .overlay(
                 LinearGradient(colors: [Color.black.opacity(0.35), Color.clear], startPoint: .top, endPoint: .center)
             )
