@@ -1,14 +1,29 @@
 package kz.fangapp.delivery.data.state
 
+import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import kz.fangapp.delivery.data.model.CartItem
+import kz.fangapp.delivery.data.model.DishOptionsCatalog
+import kz.fangapp.delivery.data.model.SavedCard
+import kz.fangapp.delivery.data.model.SelectedDishOption
+import org.json.JSONArray
+import org.json.JSONObject
 import kz.fangapp.delivery.data.model.FoodMenuItem
 import kz.fangapp.delivery.data.model.Restaurant
 import kz.fangapp.delivery.data.repository.MockData
 
+enum class OrderType(val key: String) {
+    DELIVERY("order_type_delivery"),
+    PICKUP("order_type_pickup");
+
+    val title: String get() = tr(key)
+}
+
 object CartManager {
     val items = mutableStateListOf<CartItem>()
+    var orderType = mutableStateOf(OrderType.DELIVERY)
     var deliveryFee = mutableStateOf(700.0)
     var fixedDiscount = mutableStateOf(1000.0)
     var activeRestaurantId = mutableStateOf("rest_bk")
@@ -31,7 +46,7 @@ object CartManager {
     }
 
     val subtotal: Double
-        get() = items.sumOf { it.menuItem.price * it.quantity }
+        get() = items.sumOf { it.totalItemPrice }
 
     val discount: Double
         get() = if (items.isNotEmpty()) fixedDiscount.value else 0.0
@@ -45,21 +60,37 @@ object CartManager {
     val totalItemCount: Int
         get() = items.sumOf { it.quantity }
 
-    fun addItem(menuItem: FoodMenuItem, restaurant: Restaurant) {
+    /** Adds a dish. Without explicit [options] the default choice of required groups is used. */
+    fun addItem(
+        menuItem: FoodMenuItem,
+        restaurant: Restaurant,
+        quantity: Int = 1,
+        options: List<SelectedDishOption>? = null
+    ) {
         if (activeRestaurantId.value != restaurant.id && items.isNotEmpty()) {
             items.clear()
         }
         activeRestaurantId.value = restaurant.id
         activeRestaurantName.value = restaurant.name
 
-        val existing = items.indexOfFirst { it.menuItem.id == menuItem.id }
+        val chosen = options ?: DishOptionsCatalog.defaultSelection(menuItem)
+        // Same dish with the same options → one line
+        val existing = items.indexOfFirst { it.menuItem.id == menuItem.id && it.options.toSet() == chosen.toSet() }
         if (existing >= 0) {
             val item = items[existing]
-            items[existing] = item.copy(quantity = item.quantity + 1)
+            items[existing] = item.copy(quantity = item.quantity + quantity)
         } else {
-            items.add(CartItem(menuItem = menuItem, quantity = 1, restaurantId = restaurant.id, restaurantName = restaurant.name))
+            items.add(
+                CartItem(
+                    menuItem = menuItem, quantity = quantity, restaurantId = restaurant.id,
+                    restaurantName = restaurant.name, options = chosen
+                )
+            )
         }
     }
+
+    /** How many of this dish are in the cart, all option variants together */
+    fun countFor(menuItemId: String): Int = items.filter { it.menuItem.id == menuItemId }.sumOf { it.quantity }
 
     fun increment(item: CartItem) {
         val index = items.indexOfFirst { it.id == item.id }
@@ -113,9 +144,98 @@ object LocationManager {
         Pair("Другое", "Алматы, ул. Розыбакиева, 247")
     )
 
+    /** Coordinates of the selected address (Almaty centre by default) */
+    var latitude = mutableStateOf(43.2380)
+    var longitude = mutableStateOf(76.9450)
+
+    /** false until a point was picked on the map */
+    var hasCoordinates = mutableStateOf(false)
+
+    fun selectPicked(addr: String, lat: Double, lon: Double) {
+        hasCoordinates.value = true
+        latitude.value = lat
+        longitude.value = lon
+        selectAddress(tr("map_point_label"), addr)
+    }
+
     fun selectAddress(lbl: String, addr: String) {
+        if (addr != selectedAddress.value) hasCoordinates.value = false
         label.value = lbl
         selectedAddress.value = addr
-        shortDisplay.value = addr.split(",").firstOrNull() ?: addr
+        val parts = addr.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+        // "Алматы, проспект Достык, 148" → "проспект Достык, 148"
+        shortDisplay.value = if (parts.size > 1) parts.drop(1).joinToString(", ") else addr
+    }
+}
+
+/** Saved bank cards (masked data only) in SharedPreferences. Call [init] once from the Activity. */
+object SavedCardsManager {
+    private const val PREFS = "payment_cards"
+    private const val KEY_CARDS = "saved_cards_v1"
+    private const val KEY_SELECTED = "selected_card_v1"
+    private var prefs: SharedPreferences? = null
+
+    val cards = mutableStateListOf<SavedCard>()
+    val selectedId = mutableStateOf<String?>(null)
+
+    val selected: SavedCard?
+        get() = cards.firstOrNull { it.id == selectedId.value } ?: cards.firstOrNull()
+
+    fun init(context: Context) {
+        if (prefs != null) return
+        val p = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs = p
+        cards.clear()
+        runCatching {
+            val arr = JSONArray(p.getString(KEY_CARDS, "[]"))
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                cards.add(
+                    SavedCard(
+                        id = o.getString("id"),
+                        brand = runCatching { SavedCard.Brand.valueOf(o.getString("brand")) }.getOrDefault(SavedCard.Brand.OTHER),
+                        last4 = o.getString("last4"),
+                        expiry = o.getString("expiry"),
+                        holder = o.optString("holder", "")
+                    )
+                )
+            }
+        }
+        selectedId.value = p.getString(KEY_SELECTED, null)
+    }
+
+    fun add(card: SavedCard) {
+        cards.add(card)
+        selectedId.value = card.id
+        save()
+    }
+
+    fun select(card: SavedCard) {
+        selectedId.value = card.id
+        save()
+    }
+
+    fun clearAll() {
+        cards.clear()
+        selectedId.value = null
+        save()
+    }
+
+    fun remove(card: SavedCard) {
+        cards.removeAll { it.id == card.id }
+        if (selectedId.value == card.id) selectedId.value = cards.firstOrNull()?.id
+        save()
+    }
+
+    private fun save() {
+        val arr = JSONArray()
+        cards.forEach {
+            arr.put(
+                JSONObject()
+                    .put("id", it.id).put("brand", it.brand.name).put("last4", it.last4)
+                    .put("expiry", it.expiry).put("holder", it.holder)
+            )
+        }
+        prefs?.edit()?.putString(KEY_CARDS, arr.toString())?.putString(KEY_SELECTED, selectedId.value)?.apply()
     }
 }

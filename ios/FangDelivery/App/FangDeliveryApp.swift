@@ -9,8 +9,21 @@ struct FangDeliveryApp: App {
     
     var body: some Scene {
         WindowGroup {
-            MainTabView()
+            AuthGate()
                 .preferredColorScheme(.light)
         }
+    }
+}
+
+/// Login screen until there is a session, then the app
+private struct AuthGate: View {
+    @ObservedObject private var auth = AuthManager.shared
+
+    var body: some View {
+        Group {
+            if auth.user == nil { AuthScreen().transition(.opacity) }
+            else { MainTabView().transition(.opacity) }
+        }
+        .animation(.easeInOut(duration: 0.25), value: auth.user == nil)
     }
 }

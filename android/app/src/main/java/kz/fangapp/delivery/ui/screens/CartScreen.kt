@@ -84,6 +84,10 @@ fun CartScreen(
                         Spacer(modifier = Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(text = item.menuItem.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                            if (item.options.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(text = item.optionsSummary, fontSize = 12.sp, color = TextGray, maxLines = 2)
+                            }
                             Spacer(modifier = Modifier.height(4.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.Star, contentDescription = null, tint = RatingGold, modifier = Modifier.size(12.dp))
@@ -91,7 +95,7 @@ fun CartScreen(
                                 Text(text = String.format("%.1f", item.menuItem.rating), fontSize = 12.sp, color = TextGray)
                             }
                             Spacer(modifier = Modifier.height(4.dp))
-                            Text(text = item.menuItem.formattedPrice, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                            Text(text = formatTenge(item.unitPrice), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
                         }
 
                         if (isEditing) {

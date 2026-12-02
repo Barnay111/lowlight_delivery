@@ -246,11 +246,6 @@ enum LocalizationDictionary {
             .kk: "Ақпарат",
             .en: "Info"
         ],
-        "free_delivery_above": [
-            .ru: "Бесплатная доставка при заказе от 6 000 ₸",
-            .kk: "6 000 ₸-дан астам тапсырысқа тегін жеткізу",
-            .en: "Get free delivery on orders above 6 000 ₸"
-        ],
         "view_cart": [
             .ru: "В корзину",
             .kk: "Себетке өту",
@@ -518,6 +513,475 @@ enum LocalizationDictionary {
             .ru: "Нажмите на сердечко у ресторана, чтобы сохранить его здесь.",
             .kk: "Мейрамхананы сақтау үшін жүрекше белгішесін басыңыз.",
             .en: "Tap the heart icon on any restaurant to save it here."
+        ],
+        "order_type_delivery": [
+            .ru: "Доставка",
+            .kk: "Жеткізу",
+            .en: "Delivery"
+        ],
+        "order_type_pickup": [
+            .ru: "Самовывоз",
+            .kk: "Өзім алып кетемін",
+            .en: "Pickup"
+        ],
+        "pickup_header": [
+            .ru: "Самовывоз из ресторана",
+            .kk: "Мейрамханадан алып кету",
+            .en: "Pickup from restaurant"
+        ],
+        "pickup_point": [
+            .ru: "Где забрать",
+            .kk: "Қайдан алу керек",
+            .en: "Pickup point"
+        ],
+        "ready_in": [
+            .ru: "Будет готов через",
+            .kk: "Дайын болады",
+            .en: "Ready in"
+        ],
+        "pickup_hint": [
+            .ru: "Заказ будет ждать вас у кассы — назовите номер заказа",
+            .kk: "Тапсырыс кассада күтеді — тапсырыс нөмірін айтыңыз",
+            .en: "Your order will wait at the counter — just tell them your order number"
+        ],
+        "step_receive": [
+            .ru: "Получение",
+            .kk: "Алу",
+            .en: "Receive"
+        ],
+        "delivery_cost_line": [
+            .ru: "Доставка",
+            .kk: "Жеткізу",
+            .en: "Delivery"
+        ],
+        "out_of_zone_short": [
+            .ru: "Вне зоны",
+            .kk: "Аймақтан тыс",
+            .en: "Out of zone"
+        ],
+        "address_not_found_short": [
+            .ru: "Адрес не найден",
+            .kk: "Мекенжай табылмады",
+            .en: "Address not found"
+        ],
+        "out_of_zone_hint": [
+            .ru: "Этот ресторан не доставляет на выбранный адрес. Выберите другой адрес или самовывоз.",
+            .kk: "Бұл мейрамхана таңдалған мекенжайға жеткізбейді. Басқа мекенжайды немесе алып кетуді таңдаңыз.",
+            .en: "This restaurant doesn't deliver to the selected address. Choose another address or pickup."
+        ],
+        "address_not_found_hint": [
+            .ru: "Не удалось найти адрес на карте. Проверьте город, улицу и номер дома.",
+            .kk: "Мекенжай картадан табылмады. Қаланы, көшені және үй нөмірін тексеріңіз.",
+            .en: "Couldn't find this address on the map. Check the city, street and building number."
+        ],
+        "calculating_fee": [
+            .ru: "Рассчитываем стоимость…",
+            .kk: "Құнын есептеп жатырмыз…",
+            .en: "Calculating price…"
+        ],
+        "delivery_tariff_hint": [
+            .ru: "Как в такси: 400 ₸ за первые 2 км, далее 100 ₸ за км",
+            .kk: "Таксидегідей: алғашқы 2 км үшін 400 ₸, әрі қарай км үшін 100 ₸",
+            .en: "Like a taxi: 400 ₸ for the first 2 km, then 100 ₸ per km"
+        ],
+        "choose_on_map": [
+            .ru: "Выбрать на карте",
+            .kk: "Картадан таңдау",
+            .en: "Choose on map"
+        ],
+        "choose_on_map_sub": [
+            .ru: "Укажите точку, куда привезти заказ",
+            .kk: "Тапсырысты қайда жеткізу керектігін көрсетіңіз",
+            .en: "Show where to bring your order"
+        ],
+        "point_on_map_selected": [
+            .ru: "Точка на карте выбрана",
+            .kk: "Картадағы нүкте таңдалды",
+            .en: "Point on the map selected"
+        ],
+        "map_title": [
+            .ru: "Адрес на карте",
+            .kk: "Картадағы мекенжай",
+            .en: "Address on map"
+        ],
+        "locating_address": [
+            .ru: "Определяем адрес…",
+            .kk: "Мекенжайды анықтап жатырмыз…",
+            .en: "Finding address…"
+        ],
+        "move_map_hint": [
+            .ru: "Двигайте карту, чтобы поставить метку на ваш дом",
+            .kk: "Белгіні үйіңізге қою үшін картаны жылжытыңыз",
+            .en: "Move the map to place the pin on your building"
+        ],
+        "confirm_address": [
+            .ru: "Подтвердить адрес",
+            .kk: "Мекенжайды растау",
+            .en: "Confirm address"
+        ],
+        "location_denied": [
+            .ru: "Нет доступа к геолокации — разрешите его в Настройках",
+            .kk: "Геолокацияға рұқсат жоқ — Баптауларда рұқсат беріңіз",
+            .en: "No location access — allow it in Settings"
+        ],
+        "location_unavailable": [
+            .ru: "Не удалось определить местоположение — передвиньте карту или найдите адрес",
+            .kk: "Орналасқан жерді анықтау мүмкін болмады — картаны жылжытыңыз немесе мекенжайды іздеңіз",
+            .en: "Couldn't determine your location — move the map or search for the address"
+        ],
+        "edit_profile": [.ru: "Мои данные", .kk: "Менің деректерім", .en: "My details"],
+        "profile_name": [.ru: "Имя", .kk: "Аты", .en: "Name"],
+        "profile_name_placeholder": [.ru: "Как к вам обращаться", .kk: "Сізге қалай жүгінеміз", .en: "Your name"],
+        "profile_phone": [.ru: "Телефон", .kk: "Телефон", .en: "Phone"],
+        "profile_email": [.ru: "Email", .kk: "Email", .en: "Email"],
+        "profile_fill_in": [.ru: "Ваше имя", .kk: "Сіздің атыңыз", .en: "Your name"],
+        "profile_tap_to_edit": [.ru: "Добавьте имя и телефон", .kk: "Аты мен телефонды қосыңыз", .en: "Add name and phone"],
+        "profile_invalid_phone": [.ru: "Введите номер полностью", .kk: "Нөмірді толық енгізіңіз", .en: "Enter the full number"],
+        "profile_invalid_email": [.ru: "Неверный email", .kk: "Email қате", .en: "Invalid email"],
+        "payment_cards_hint": [.ru: "Оплата заказов только банковской картой онлайн. Выбранная карта будет использоваться по умолчанию", .kk: "Тапсырыстар тек банк картасымен онлайн төленеді. Таңдалған карта әдепкі бойынша қолданылады", .en: "Orders are paid online by bank card only. The selected card is used by default"],
+        "map_search_placeholder": [.ru: "Поиск адреса или места", .kk: "Мекенжай немесе орын іздеу", .en: "Search address or place"],
+        "recommended_for_you": [.ru: "Рекомендации для вас", .kk: "Сізге ұсынамыз", .en: "Recommended for you"],
+        "also_ordered": [.ru: "С этим также заказывают", .kk: "Мұнымен бірге тапсырыс береді", .en: "Often ordered together"],
+        "add_n_for": [.ru: "Добавить %d за %@", .kk: "%d қосу · %@", .en: "Add %d for %@"],
+        "reviews_link": [.ru: "Отзывы", .kk: "Пікірлер", .en: "Reviews"],
+        "delivery_time_label": [.ru: "Доставка", .kk: "Жеткізу", .en: "Delivery"],
+        "closed_badge": [.ru: "Закрыто", .kk: "Жабық", .en: "Closed"],
+        "search_menu_placeholder": [.ru: "Поиск по меню", .kk: "Мәзір бойынша іздеу", .en: "Search the menu"],
+        "nothing_found_menu": [.ru: "Ничего не найдено", .kk: "Ештеңе табылмады", .en: "Nothing found"],
+        "quick_personalization": [.ru: "Быстрая персонализация", .kk: "Жылдам баптау", .en: "Quick personalization"],
+        "quick_personalization_sub": [.ru: "Вы сможете изменить выбор перед размещением заказа", .kk: "Тапсырыс бермес бұрын таңдауды өзгерте аласыз", .en: "You can change your choice before placing the order"],
+        "ordered_by_users": [.ru: "Заказывали: %d+ пользователей", .kk: "Тапсырыс бергендер: %d+", .en: "Ordered by %d+ users"],
+        "option_required": [.ru: "Обязательно", .kk: "Міндетті", .en: "Required"],
+        "options_pick_one": [.ru: "Выберите 1 опцию", .kk: "1 нұсқаны таңдаңыз", .en: "Choose 1 option"],
+        "options_pick_up_to": [.ru: "Можно выбрать до %d", .kk: "%d дейін таңдауға болады", .en: "Choose up to %d"],
+        "options_remove_hint": [.ru: "Отметьте, что убрать из блюда", .kk: "Тағамнан не алып тастау керек екенін белгілеңіз", .en: "Mark what to leave out"],
+        "option_without": [.ru: "Без", .kk: "Алып тастау:", .en: "No"],
+        "choose_option_group": [.ru: "Выберите: %@", .kk: "Таңдаңыз: %@", .en: "Choose: %@"],
+        "add_card": [.ru: "Добавить карту", .kk: "Карта қосу", .en: "Add card"],
+        "delete_card": [.ru: "Удалить карту", .kk: "Картаны жою", .en: "Delete card"],
+        "card_generic": [.ru: "Карта", .kk: "Карта", .en: "Card"],
+        "card_expires": [.ru: "Действует до", .kk: "Жарамдылық мерзімі", .en: "Expires"],
+        "card_number": [.ru: "Номер карты", .kk: "Карта нөмірі", .en: "Card number"],
+        "card_expiry_placeholder": [.ru: "ММ/ГГ", .kk: "АА/ЖЖ", .en: "MM/YY"],
+        "card_holder": [.ru: "Имя владельца (необязательно)", .kk: "Иесінің аты (міндетті емес)", .en: "Cardholder name (optional)"],
+        "card_invalid_number": [.ru: "Неверный номер карты", .kk: "Карта нөмірі қате", .en: "Invalid card number"],
+        "card_invalid_expiry": [.ru: "Неверный или истёкший срок действия", .kk: "Мерзімі қате немесе өтіп кеткен", .en: "Invalid or expired date"],
+        "card_security_note": [.ru: "Мы не храним полный номер карты и CVV — только последние 4 цифры", .kk: "Біз картаның толық нөмірі мен CVV-ді сақтамаймыз — тек соңғы 4 цифрын", .en: "We never store the full card number or CVV — only the last 4 digits"],
+        "add_card_to_order": [.ru: "Добавьте карту, чтобы оформить заказ", .kk: "Тапсырыс беру үшін карта қосыңыз", .en: "Add a card to place the order"],
+        "no_orders_yet": [.ru: "Заказов пока нет", .kk: "Әзірге тапсырыс жоқ", .en: "No orders yet"],
+        "no_orders_hint": [.ru: "Здесь появятся ваши заказы после оформления", .kk: "Тапсырыстарыңыз рәсімделгеннен кейін осында шығады", .en: "Your orders will appear here"],
+        "order_details": [.ru: "Детали заказа", .kk: "Тапсырыс мәліметтері", .en: "Order details"],
+        "status_delivered": [.ru: "Доставлен", .kk: "Жеткізілді", .en: "Delivered"],
+        "status_picked_up": [.ru: "Получен", .kk: "Алынды", .en: "Picked up"],
+        "status_preparing": [.ru: "Готовится", .kk: "Дайындалуда", .en: "Preparing"],
+        "status_on_the_way": [.ru: "В пути", .kk: "Жолда", .en: "On the way"],
+        "notif_order_status": [.ru: "Статус заказа", .kk: "Тапсырыс күйі", .en: "Order status"],
+        "notif_order_status_sub": [.ru: "Принят, готовится, курьер в пути", .kk: "Қабылданды, дайындалуда, курьер жолда", .en: "Accepted, preparing, courier on the way"],
+        "notif_promos": [.ru: "Акции и скидки", .kk: "Акциялар мен жеңілдіктер", .en: "Promotions"],
+        "notif_promos_sub": [.ru: "Промокоды и спецпредложения", .kk: "Промокодтар мен арнайы ұсыныстар", .en: "Promo codes and special offers"],
+        "notif_sound": [.ru: "Звук", .kk: "Дыбыс", .en: "Sound"],
+        "notif_denied": [.ru: "Уведомления выключены в настройках iPhone", .kk: "Хабарландырулар iPhone баптауларында өшірілген", .en: "Notifications are off in iPhone Settings"],
+        "open_settings": [.ru: "Открыть", .kk: "Ашу", .en: "Open"],
+        "support_call": [.ru: "Позвонить", .kk: "Қоңырау шалу", .en: "Call us"],
+        "support_whatsapp_sub": [.ru: "Ответим в течение 5 минут", .kk: "5 минут ішінде жауап береміз", .en: "We reply within 5 minutes"],
+        "support_email": [.ru: "Написать на почту", .kk: "Поштаға жазу", .en: "Email us"],
+        "faq_title": [.ru: "Частые вопросы", .kk: "Жиі қойылатын сұрақтар", .en: "FAQ"],
+        "faq_delivery_cost_q": [.ru: "Сколько стоит доставка?", .kk: "Жеткізу қанша тұрады?", .en: "How much is delivery?"],
+        "faq_delivery_cost_a": [.ru: "Доставка стоит 600 ₸. Самовывоз бесплатный.", .kk: "Жеткізу 600 ₸. Өзі алып кету тегін.", .en: "Delivery costs 600 ₸. Pickup is free."],
+        "faq_delivery_time_q": [.ru: "Сколько ждать заказ?", .kk: "Тапсырысты қанша күту керек?", .en: "How long does delivery take?"],
+        "faq_delivery_time_a": [.ru: "Примерное время указано на карточке ресторана. Обычно 30–50 минут.", .kk: "Шамамен уақыт мейрамхана карточкасында көрсетілген. Әдетте 30–50 минут.", .en: "The estimate is shown on the restaurant card, usually 30–50 minutes."],
+        "faq_pickup_q": [.ru: "Как работает самовывоз?", .kk: "Өзі алып кету қалай жұмыс істейді?", .en: "How does pickup work?"],
+        "faq_pickup_a": [.ru: "Выберите «Самовывоз», оформите заказ и заберите его в ресторане к указанному времени.", .kk: "«Өзі алып кету» таңдап, тапсырысты рәсімдеп, көрсетілген уақытта мейрамханадан алыңыз.", .en: "Choose Pickup, place the order and collect it at the restaurant at the shown time."],
+        "faq_payment_q": [.ru: "Какие способы оплаты есть?", .kk: "Қандай төлем тәсілдері бар?", .en: "Which payment methods are available?"],
+        "faq_payment_a": [.ru: "Только банковской картой онлайн — добавьте карту в Профиль → Способы оплаты.", .kk: "Тек банк картасымен онлайн — картаны Профиль → Төлем тәсілдері бөлімінде қосыңыз.", .en: "Online by bank card only — add a card in Profile → Payment methods."],
+        "faq_cancel_q": [.ru: "Можно ли отменить заказ?", .kk: "Тапсырыстан бас тартуға бола ма?", .en: "Can I cancel an order?"],
+        "faq_cancel_a": [.ru: "Да, пока ресторан не начал готовить. Свяжитесь с поддержкой как можно скорее.", .kk: "Иә, мейрамхана дайындауды бастағанға дейін. Қолдау қызметіне тезірек хабарласыңыз.", .en: "Yes, until the restaurant starts cooking. Contact support as soon as possible."],
+        "faq_wrong_order_q": [.ru: "Привезли не то или чего-то не хватает", .kk: "Басқа тапсырыс әкелді немесе бірдеңе жетіспейді", .en: "Wrong or missing items"],
+        "faq_wrong_order_a": [.ru: "Напишите нам в WhatsApp с номером заказа и фото — вернём деньги или привезём недостающее.", .kk: "Тапсырыс нөмірі мен фотосын WhatsApp-қа жіберіңіз — ақшаны қайтарамыз немесе жетіспейтінін әкелеміз.", .en: "Message us on WhatsApp with the order number and a photo — we'll refund or bring what's missing."],
+        "add_address": [
+            .ru: "Добавить адрес",
+            .kk: "Мекенжай қосу",
+            .en: "Add Address"
+        ],
+        "edit_address": [
+            .ru: "Изменить адрес",
+            .kk: "Мекенжайды өзгерту",
+            .en: "Edit Address"
+        ],
+        "new_address": [
+            .ru: "Новый адрес",
+            .kk: "Жаңа мекенжай",
+            .en: "New Address"
+        ],
+        "address_name": [
+            .ru: "Название",
+            .kk: "Атауы",
+            .en: "Name"
+        ],
+        "address_name_placeholder": [
+            .ru: "Например: Дом",
+            .kk: "Мысалы: Үй",
+            .en: "e.g. Home"
+        ],
+        "address_field": [
+            .ru: "Адрес",
+            .kk: "Мекенжай",
+            .en: "Address"
+        ],
+        "address_field_placeholder": [
+            .ru: "Город, улица, дом, квартира",
+            .kk: "Қала, көше, үй, пәтер",
+            .en: "City, street, building, apt"
+        ],
+        "save": [
+            .ru: "Сохранить",
+            .kk: "Сақтау",
+            .en: "Save"
+        ],
+        "cancel": [
+            .ru: "Отмена",
+            .kk: "Болдырмау",
+            .en: "Cancel"
+        ],
+        "delete_address": [
+            .ru: "Удалить адрес",
+            .kk: "Мекенжайды жою",
+            .en: "Delete Address"
+        ],
+        "auth_welcome": [
+            .ru: "Добро пожаловать",
+            .kk: "Қош келдіңіз",
+            .en: "Welcome"
+        ],
+        "auth_register_title": [
+            .ru: "Создайте аккаунт",
+            .kk: "Аккаунт жасаңыз",
+            .en: "Create an account"
+        ],
+        "auth_subtitle": [
+            .ru: "Войдите или зарегистрируйтесь, чтобы заказать доставку",
+            .kk: "Жеткізуге тапсырыс беру үшін кіріңіз немесе тіркеліңіз",
+            .en: "Sign in or sign up to order delivery"
+        ],
+        "auth_tab_phone": [
+            .ru: "Телефон",
+            .kk: "Телефон",
+            .en: "Phone"
+        ],
+        "auth_tab_email": [
+            .ru: "Почта",
+            .kk: "Пошта",
+            .en: "Email"
+        ],
+        "auth_name": [
+            .ru: "Имя",
+            .kk: "Аты",
+            .en: "Name"
+        ],
+        "auth_email": [
+            .ru: "Электронная почта",
+            .kk: "Электрондық пошта",
+            .en: "Email"
+        ],
+        "auth_phone": [
+            .ru: "Номер телефона",
+            .kk: "Телефон нөмірі",
+            .en: "Phone number"
+        ],
+        "auth_password": [
+            .ru: "Пароль",
+            .kk: "Құпиясөз",
+            .en: "Password"
+        ],
+        "auth_password_hint": [
+            .ru: "От 8 до 64 символов, латинские буквы и цифры",
+            .kk: "8–64 таңба, латын әріптері мен сандар",
+            .en: "8 to 64 characters, Latin letters and digits"
+        ],
+        "auth_login_btn": [
+            .ru: "Войти",
+            .kk: "Кіру",
+            .en: "Sign in"
+        ],
+        "auth_register_btn": [
+            .ru: "Зарегистрироваться",
+            .kk: "Тіркелу",
+            .en: "Sign up"
+        ],
+        "auth_no_account": [
+            .ru: "Нет аккаунта?",
+            .kk: "Аккаунтыңыз жоқ па?",
+            .en: "No account?"
+        ],
+        "auth_have_account": [
+            .ru: "Уже есть аккаунт?",
+            .kk: "Аккаунтыңыз бар ма?",
+            .en: "Already have an account?"
+        ],
+        "auth_sign_up_link": [
+            .ru: "Регистрация",
+            .kk: "Тіркелу",
+            .en: "Sign up"
+        ],
+        "auth_sign_in_link": [
+            .ru: "Войти",
+            .kk: "Кіру",
+            .en: "Sign in"
+        ],
+        "auth_or_via": [
+            .ru: "или войдите через",
+            .kk: "немесе арқылы кіріңіз",
+            .en: "or continue with"
+        ],
+        "auth_terms": [
+            .ru: "Продолжая, вы принимаете {terms:Пользовательское соглашение} и {privacy:Политику конфиденциальности}",
+            .kk: "Жалғастыра отырып, сіз {terms:Пайдаланушы келісімін} және {privacy:Құпиялылық саясатын} қабылдайсыз",
+            .en: "By continuing you accept the {terms:Terms of Service} and {privacy:Privacy Policy}"
+        ],
+        "auth_err_name": [
+            .ru: "Введите имя",
+            .kk: "Атыңызды енгізіңіз",
+            .en: "Enter your name"
+        ],
+        "auth_err_email": [
+            .ru: "Неверный адрес почты",
+            .kk: "Пошта мекенжайы қате",
+            .en: "Invalid email address"
+        ],
+        "auth_err_phone": [
+            .ru: "Введите номер полностью: 10 цифр после +7",
+            .kk: "Нөмірді толық енгізіңіз: +7-ден кейін 10 сан",
+            .en: "Enter the full number: 10 digits after +7"
+        ],
+        "auth_err_password": [
+            .ru: "Пароль должен быть от 8 до 64 символов",
+            .kk: "Құпиясөз 8–64 таңбадан тұруы керек",
+            .en: "Password must be 8 to 64 characters"
+        ],
+        "auth_err_wrong": [
+            .ru: "Неверный логин или пароль",
+            .kk: "Логин немесе құпиясөз қате",
+            .en: "Wrong login or password"
+        ],
+        "auth_err_wrong_data": [
+            .ru: "Проверьте введённые данные",
+            .kk: "Енгізілген деректерді тексеріңіз",
+            .en: "Check the entered data"
+        ],
+        "auth_err_exists": [
+            .ru: "Аккаунт с такими данными уже существует",
+            .kk: "Мұндай аккаунт бар",
+            .en: "An account with these details already exists"
+        ],
+        "auth_err_server": [
+            .ru: "Сервер недоступен, попробуйте позже",
+            .kk: "Сервер қолжетімсіз, кейінірек көріңіз",
+            .en: "Server error, try again later"
+        ],
+        "auth_google_failed": [
+            .ru: "Не удалось войти через Google",
+            .kk: "Google арқылы кіру мүмкін болмады",
+            .en: "Google sign-in failed"
+        ],
+        "auth_google_not_configured": [
+            .ru: "Вход через Google ещё не настроен: нужен OAuth Client ID",
+            .kk: "Google арқылы кіру әлі бапталмаған",
+            .en: "Google sign-in is not configured yet (OAuth client ID missing)"
+        ],
+        "auth_apple_failed": [
+            .ru: "Не удалось войти через Apple ID",
+            .kk: "Apple ID арқылы кіру мүмкін болмады",
+            .en: "Sign in with Apple failed"
+        ],
+        "logout": [
+            .ru: "Выйти из аккаунта",
+            .kk: "Аккаунттан шығу",
+            .en: "Sign out"
+        ],
+        "logout_confirm": [
+            .ru: "Выйти из аккаунта?",
+            .kk: "Аккаунттан шығасыз ба?",
+            .en: "Sign out?"
+        ],
+        "auth_password_confirm": [
+            .ru: "Повторите пароль",
+            .kk: "Құпиясөзді қайталаңыз",
+            .en: "Repeat password"
+        ],
+        "auth_err_password_mismatch": [
+            .ru: "Пароли не совпадают",
+            .kk: "Құпиясөздер сәйкес келмейді",
+            .en: "Passwords don't match"
+        ],
+        "auth_err_enter_password": [
+            .ru: "Введите пароль",
+            .kk: "Құпиясөзді енгізіңіз",
+            .en: "Enter your password"
+        ],
+        "delete_account_failed": [
+            .ru: "Не удалось удалить аккаунт — проверьте интернет и попробуйте ещё раз",
+            .kk: "Аккаунтты жою мүмкін болмады — интернетті тексеріп, қайталап көріңіз",
+            .en: "Couldn't delete the account — check your connection and try again"
+        ],
+        "delete_account_text": [
+            .ru: "Мы удалим ваши личные данные: имя, телефон, почту и сохранённые карты. История заказов останется без привязки к вам. Отменить это нельзя.",
+            .kk: "Жеке деректеріңізді жоямыз: аты, телефон, пошта және сақталған карталар. Тапсырыстар тарихы сізге байланыссыз қалады. Мұны қайтару мүмкін емес.",
+            .en: "We'll delete your personal data: name, phone, email and saved cards. Order history stays, no longer linked to you. This can't be undone."
+        ],
+        "delete_account_confirm": [
+            .ru: "Удалить аккаунт?",
+            .kk: "Аккаунтты жоясыз ба?",
+            .en: "Delete your account?"
+        ],
+        "delete_account_action": [
+            .ru: "Удалить",
+            .kk: "Жою",
+            .en: "Delete"
+        ],
+        "delete_account": [
+            .ru: "Удалить аккаунт",
+            .kk: "Аккаунтты жою",
+            .en: "Delete account"
+        ],
+        "legal_consent": [
+            .ru: "Согласие на обработку данных",
+            .kk: "Деректерді өңдеуге келісім",
+            .en: "Personal data consent"
+        ],
+        "legal_privacy": [
+            .ru: "Политика конфиденциальности",
+            .kk: "Құпиялылық саясаты",
+            .en: "Privacy Policy"
+        ],
+        "legal_terms": [
+            .ru: "Пользовательское соглашение",
+            .kk: "Пайдаланушы келісімі",
+            .en: "Terms of Service"
+        ],
+        "auth_err_consent": [
+            .ru: "Чтобы зарегистрироваться, примите соглашение и дайте согласие на обработку данных",
+            .kk: "Тіркелу үшін келісімді қабылдап, деректерді өңдеуге келісім беріңіз",
+            .en: "To sign up, accept the terms and consent to data processing"
+        ],
+        "auth_consent_checkbox": [
+            .ru: "Я принимаю {terms:Пользовательское соглашение} и даю {consent:согласие на обработку персональных данных} согласно {privacy:Политике конфиденциальности}",
+            .kk: "Мен {terms:Пайдаланушы келісімін} қабылдаймын және {privacy:Құпиялылық саясатына} сәйкес {consent:дербес деректерді өңдеуге келісім} беремін",
+            .en: "I accept the {terms:Terms of Service} and give {consent:consent to the processing of my personal data} under the {privacy:Privacy Policy}"
+        ],
+        "auth_err_password_weak": [
+            .ru: "Добавьте хотя бы одну букву и одну цифру",
+            .kk: "Кемінде бір әріп пен бір сан қосыңыз",
+            .en: "Add at least one letter and one digit"
+        ],
+        "auth_err_password_long": [
+            .ru: "Пароль не может быть длиннее 64 символов",
+            .kk: "Құпиясөз 64 таңбадан аспауы керек",
+            .en: "Password can't be longer than 64 characters"
+        ],
+        "auth_err_password_chars": [
+            .ru: "Пароль может содержать только латинские буквы, цифры и символы",
+            .kk: "Құпиясөзде тек латын әріптері, сандар мен таңбалар болуы мүмкін",
+            .en: "Password can only contain Latin letters, digits and symbols"
         ]
     ]
 }

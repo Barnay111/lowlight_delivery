@@ -35,3 +35,9 @@ xcuserdata/
 .env
 *.env.local
 *.log
+
+# Local secrets
+ios/Config/Secrets.xcconfig
+
+# Local Xcode build output
+ios/build/

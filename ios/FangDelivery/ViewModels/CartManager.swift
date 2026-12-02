@@ -7,12 +7,17 @@ final class CartManager: ObservableObject {
     
     @Published var items: [CartItem] = []
     @Published var discountCode: String = "FIRST30"
-    @Published var deliveryFee: Double = 700.0
     @Published var fixedDiscount: Double = 1000.0
     @Published var activeRestaurantId: String = "rest_bk"
     @Published var activeRestaurantName: String = "The Burger King"
+    @Published var orderType: OrderType = .delivery {
+        didSet { UserDefaults.standard.set(orderType.rawValue, forKey: "order_type_v1") }
+    }
     
     init() {
+        if let raw = UserDefaults.standard.string(forKey: "order_type_v1"), let saved = OrderType(rawValue: raw) {
+            orderType = saved
+        }
         populateInitialMockCart()
     }
     
@@ -27,13 +32,43 @@ final class CartManager: ObservableObject {
         ]
         self.activeRestaurantId = "rest_bk"
         self.activeRestaurantName = "The Burger King"
-        self.deliveryFee = 700.0
         self.fixedDiscount = 1000.0
     }
     
     // MARK: - Calculations
     var subtotal: Double {
-        return items.reduce(0) { $0 + ($1.menuItem.price * Double($1.quantity)) }
+        return items.reduce(0) { $0 + $1.totalItemPrice }
+    }
+    
+    /// Taxi-style quote: active restaurant -> selected delivery address
+    var deliveryQuoteState: DeliveryQuoteState? {
+        DeliveryPricingService.shared.state(
+            restaurantId: activeRestaurantId,
+            address: LocationManager.shared.selectedAddress
+        )
+    }
+    
+    func refreshDeliveryQuote() {
+        DeliveryPricingService.shared.requestQuote(
+            restaurantId: activeRestaurantId,
+            address: LocationManager.shared.selectedAddress
+        )
+    }
+    
+    /// Delivery fee actually charged: distance-based for delivery, free for pickup
+    var appliedDeliveryFee: Double {
+        guard orderType == .delivery else { return 0 }
+        return deliveryQuoteState?.fee ?? 0
+    }
+    
+    /// Delivery orders can be placed only once the price is known and the address is in the zone
+    var canPlaceOrder: Bool {
+        guard !items.isEmpty else { return false }
+        return orderType == .pickup || deliveryQuoteState?.fee != nil
+    }
+    
+    var activeRestaurant: Restaurant? {
+        MockData.restaurants.first { $0.id == activeRestaurantId }
     }
     
     var discount: Double {
@@ -43,7 +78,7 @@ final class CartManager: ObservableObject {
     
     var total: Double {
         guard !items.isEmpty else { return 0 }
-        let calculated = subtotal + deliveryFee - discount
+        let calculated = subtotal + appliedDeliveryFee - discount
         return max(0, calculated)
     }
     
@@ -52,7 +87,9 @@ final class CartManager: ObservableObject {
     }
     
     // MARK: - Actions
-    func addItem(_ menuItem: FoodMenuItem, restaurant: Restaurant) {
+    func addItem(_ menuItem: FoodMenuItem, restaurant: Restaurant, quantity: Int = 1, options: [SelectedDishOption]? = nil) {
+        // Quick "+" add: use the default choice of every required group
+        let options = options ?? DishOptionsCatalog.defaultSelection(for: menuItem)
         if activeRestaurantId != restaurant.id && !items.isEmpty {
             // New restaurant: reset or switch
             items.removeAll()
@@ -63,14 +100,16 @@ final class CartManager: ObservableObject {
             activeRestaurantName = restaurant.name
         }
         
-        if let index = items.firstIndex(where: { $0.menuItem.id == menuItem.id }) {
-            items[index].quantity += 1
+        // Same dish with the same options → one cart line
+        if let index = items.firstIndex(where: { $0.menuItem.id == menuItem.id && $0.options == options }) {
+            items[index].quantity += quantity
         } else {
             items.append(CartItem(
                 menuItem: menuItem,
-                quantity: 1,
+                quantity: quantity,
                 restaurantId: restaurant.id,
-                restaurantName: restaurant.name
+                restaurantName: restaurant.name,
+                options: options
             ))
         }
     }

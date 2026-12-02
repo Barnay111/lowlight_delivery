@@ -56,8 +56,9 @@ struct PromoBannerView: View {
                             )
                             .shadow(color: Color.black.opacity(0.25), radius: 8, x: 0, y: 4)
                     } else {
-                        Text("🍔")
-                            .font(.system(size: 76))
+                        Image(systemName: "takeoutbag.and.cup.and.straw.fill")
+                            .font(.system(size: 56))
+                            .foregroundColor(.white)
                     }
                 }
                 .padding(.trailing, 14)
@@ -121,8 +122,9 @@ struct CategoriesView: View {
                                             .fill(AppColor.cardBackground)
                                             .frame(width: 60, height: 60)
                                             .overlay(
-                                                Text(category.iconEmoji)
-                                                    .font(.system(size: 26))
+                                                Image(systemName: "fork.knife")
+                                                    .font(.system(size: 22))
+                                                    .foregroundColor(AppColor.primary)
                                             )
                                     }
                                 }
@@ -146,6 +148,7 @@ struct RestaurantCardView: View {
     let restaurant: Restaurant
     var onSelect: () -> Void
     @ObservedObject var favoritesManager = FavoritesManager.shared
+    @ObservedObject var cartManager = CartManager.shared
     @ObservedObject var localizationManager = LocalizationManager.shared
     
     var body: some View {
@@ -172,10 +175,11 @@ struct RestaurantCardView: View {
                     }
                     
                     HStack(spacing: 5) {
-                        Text("🔥")
-                            .font(.system(size: 11))
+                        Image(systemName: cartManager.orderType.iconName)
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundColor(AppColor.textSecondary)
                         
-                        Text(restaurant.deliveryTimeDisplay)
+                        Text(restaurant.timeDisplay(for: cartManager.orderType))
                             .font(.system(size: 12))
                             .foregroundColor(AppColor.textSecondary)
                     }

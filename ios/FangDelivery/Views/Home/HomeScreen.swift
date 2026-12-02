@@ -4,6 +4,7 @@ struct HomeScreen: View {
     @ObservedObject var locationManager = LocationManager.shared
     @ObservedObject var favoritesManager = FavoritesManager.shared
     @ObservedObject var localizationManager = LocalizationManager.shared
+    @ObservedObject var cartManager = CartManager.shared
     @StateObject private var apiClient = APIClient.shared
     
     @State private var searchText = ""
@@ -26,6 +27,9 @@ struct HomeScreen: View {
                     VStack(alignment: .leading, spacing: 20) {
                         // Top Location & Notification Bar (Screenshot 1)
                         topHeaderBar
+                        
+                        // Delivery / Pickup switch
+                        OrderTypeToggle()
                         
                         // Search Bar
                         SearchBarView(text: $searchText, placeholder: tr("search_placeholder"))
@@ -59,7 +63,7 @@ struct HomeScreen: View {
                 RestaurantDetailScreen(restaurant: restaurant)
             }
             .sheet(isPresented: $showAddressPicker) {
-                addressSelectionSheet
+                AddressPickerSheet()
             }
         }
     }
@@ -67,19 +71,33 @@ struct HomeScreen: View {
     // MARK: - Header
     private var topHeaderBar: some View {
         HStack {
-            Button(action: { showAddressPicker = true }) {
+            if cartManager.orderType == .delivery {
+                Button(action: { showAddressPicker = true }) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "mappin.and.ellipse")
+                            .font(.system(size: 16))
+                            .foregroundColor(AppColor.primary)
+                        
+                        Text(locationManager.shortDisplay)
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundColor(AppColor.textPrimary)
+                            .lineLimit(1)
+                        
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(AppColor.textSecondary)
+                    }
+                }
+            } else {
                 HStack(spacing: 6) {
-                    Image(systemName: "mappin.and.ellipse")
+                    Image(systemName: "bag")
                         .font(.system(size: 16))
                         .foregroundColor(AppColor.primary)
                     
-                    Text(locationManager.shortDisplay)
+                    Text(tr("pickup_header"))
                         .font(.system(size: 14, weight: .medium))
                         .foregroundColor(AppColor.textPrimary)
-                    
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundColor(AppColor.textSecondary)
+                        .lineLimit(1)
                 }
             }
             
@@ -173,50 +191,5 @@ struct HomeScreen: View {
             }
         }
         return restaurants
-    }
-    
-    // MARK: - Address Sheet
-    private var addressSelectionSheet: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(tr("saved_addresses"))
-                .font(.system(size: 18, weight: .bold))
-                .padding(.top, 20)
-            
-            ForEach(locationManager.savedAddresses, id: \.address) { item in
-                Button(action: {
-                    locationManager.selectAddress(label: item.label, address: item.address)
-                    showAddressPicker = false
-                }) {
-                    HStack(spacing: 14) {
-                        Image(systemName: item.label == "Home" ? "house.fill" : "briefcase.fill")
-                            .foregroundColor(AppColor.primary)
-                        
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(item.label)
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundColor(AppColor.textPrimary)
-                            Text(item.address)
-                                .font(.system(size: 13))
-                                .foregroundColor(AppColor.textSecondary)
-                        }
-                        
-                        Spacer()
-                        
-                        if locationManager.selectedAddress == item.address {
-                            Image(systemName: "checkmark.circle.fill")
-                                .foregroundColor(AppColor.primary)
-                        }
-                    }
-                    .padding()
-                    .background(AppColor.cardBackground)
-                    .cornerRadius(12)
-                    .cardShadow()
-                }
-            }
-            
-            Spacer()
-        }
-        .padding()
-        .presentationDetents([.fraction(0.4)])
     }
 }

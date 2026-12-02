@@ -36,8 +36,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kz.fangapp.delivery.data.model.Restaurant
+import kz.fangapp.delivery.data.state.AuthManager
 import kz.fangapp.delivery.data.state.CartManager
 import kz.fangapp.delivery.data.state.LocalizationManager
+import kz.fangapp.delivery.data.state.SavedCardsManager
 import kz.fangapp.delivery.data.state.tr
 import kz.fangapp.delivery.ui.screens.*
 import kz.fangapp.delivery.ui.theme.*
@@ -54,18 +56,23 @@ sealed class ScreenDestination {
     object Main : ScreenDestination()
     data class RestaurantDetail(val restaurant: Restaurant) : ScreenDestination()
     object Checkout : ScreenDestination()
+    object PaymentMethods : ScreenDestination()
+    /** Map address picker; returns to [back] when closed */
+    data class MapPicker(val back: ScreenDestination) : ScreenDestination()
 }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        SavedCardsManager.init(this)
+        AuthManager.init(this)
         setContent {
             FangDeliveryTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = BackgroundLight
                 ) {
-                    FangAppRoot()
+                    if (AuthManager.user == null) AuthScreen() else FangAppRoot()
                 }
             }
         }
@@ -80,12 +87,12 @@ fun FangAppRoot() {
 
     // Handle back button on Android
     BackHandler(enabled = destination !is ScreenDestination.Main) {
-        destination = ScreenDestination.Main
+        destination = (destination as? ScreenDestination.MapPicker)?.back ?: ScreenDestination.Main
     }
 
     Scaffold(
         bottomBar = {
-            FangBottomNavigationBar(
+            if (destination !is ScreenDestination.MapPicker) FangBottomNavigationBar(
                 currentTab = currentTab,
                 onTabSelected = { tab ->
                     currentTab = tab
@@ -120,7 +127,19 @@ fun FangAppRoot() {
                         onOrderPlaced = {
                             destination = ScreenDestination.Main
                             currentTab = AppTab.HOME
+                        },
+                        onChangeAddress = {
+                            destination = ScreenDestination.MapPicker(back = ScreenDestination.Checkout)
                         }
+                    )
+                }
+                is ScreenDestination.PaymentMethods -> {
+                    PaymentMethodsScreen(onBack = { destination = ScreenDestination.Main })
+                }
+                is ScreenDestination.MapPicker -> {
+                    MapAddressPicker(
+                        onCancel = { destination = dest.back },
+                        onConfirmed = { destination = dest.back }
                     )
                 }
                 is ScreenDestination.Main -> {
@@ -128,6 +147,7 @@ fun FangAppRoot() {
                         AppTab.HOME -> {
                             HomeScreen(
                                 onNavigateToSearch = { currentTab = AppTab.SEARCH },
+                                onPickAddress = { destination = ScreenDestination.MapPicker(back = ScreenDestination.Main) },
                                 onSelectRestaurant = { restaurant ->
                                     destination = ScreenDestination.RestaurantDetail(restaurant)
                                 }
@@ -158,7 +178,10 @@ fun FangAppRoot() {
                             )
                         }
                         AppTab.PROFILE -> {
-                            ProfileScreen()
+                            ProfileScreen(
+                                onOpenPaymentMethods = { destination = ScreenDestination.PaymentMethods },
+                                onPickAddress = { destination = ScreenDestination.MapPicker(back = ScreenDestination.Main) }
+                            )
                         }
                     }
                 }

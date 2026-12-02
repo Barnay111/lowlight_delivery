@@ -32,10 +32,13 @@ import kz.fangapp.delivery.ui.theme.*
 @Composable
 fun CheckoutScreen(
     onBack: () -> Unit,
-    onOrderPlaced: () -> Unit
+    onOrderPlaced: () -> Unit,
+    onChangeAddress: () -> Unit = {}
 ) {
     val lang by LocalizationManager.currentLanguage.collectAsState()
-    var selectedPayment by remember { mutableStateOf(PaymentMethod.CASH_ON_DELIVERY) }
+    var showAddCard by remember { mutableStateOf(false) }
+    val selectedCard = SavedCardsManager.selected
+    val canSubmit = CartManager.items.isNotEmpty() && selectedCard != null
     var showSuccessDialog by remember { mutableStateOf(false) }
     var placedOrder by remember { mutableStateOf<PlacedOrder?>(null) }
 
@@ -99,7 +102,7 @@ fun CheckoutScreen(
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = PrimaryOrange,
-                                modifier = Modifier.clickable { }
+                                modifier = Modifier.clickable { onChangeAddress() }
                             )
                         }
                         Spacer(modifier = Modifier.height(8.dp))
@@ -127,17 +130,21 @@ fun CheckoutScreen(
                     ) {
                         Text(text = tr("payment_method"), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextDark)
 
-                        PaymentOption(
-                            title = tr("cash_on_delivery"),
-                            isSelected = selectedPayment == PaymentMethod.CASH_ON_DELIVERY,
-                            onSelect = { selectedPayment = PaymentMethod.CASH_ON_DELIVERY }
-                        )
-
-                        PaymentOption(
-                            title = tr("pay_online"),
-                            isSelected = selectedPayment == PaymentMethod.PAY_ONLINE,
-                            onSelect = { selectedPayment = PaymentMethod.PAY_ONLINE }
-                        )
+                        // Card payment only: saved cards + "Add card"
+                        Column {
+                            SavedCardsManager.cards.forEach { card ->
+                                SavedCardRow(
+                                    card = card,
+                                    isSelected = selectedCard?.id == card.id,
+                                    onSelect = { SavedCardsManager.select(card) },
+                                    horizontalPadding = 0.dp
+                                )
+                            }
+                            AddCardRow(horizontalPadding = 0.dp) { showAddCard = true }
+                        }
+                        if (selectedCard == null) {
+                            Text(text = tr("add_card_to_order"), fontSize = 13.sp, color = PrimaryOrange)
+                        }
                     }
                 }
             }
@@ -187,25 +194,28 @@ fun CheckoutScreen(
                             discount = CartManager.discount,
                             total = CartManager.total,
                             address = LocationManager.selectedAddress.value,
-                            paymentMethod = selectedPayment.title,
+                            paymentMethod = "${PaymentMethod.PAY_ONLINE.title} · ${selectedCard?.maskedTitle.orEmpty()}",
                             orderType = "Delivery",
                             status = "Confirmed",
                             estimatedDeliveryTime = est
                         )
                         showSuccessDialog = true
                     },
+                    enabled = canSubmit,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(54.dp)
-                        .shadow(4.dp, CircleShape),
+                        .shadow(if (canSubmit) 4.dp else 0.dp, CircleShape),
                     shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryOrange)
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryOrange, disabledContainerColor = TextMuted)
                 ) {
                     Text(text = tr("place_order"), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
                 }
             }
         }
     }
+
+    if (showAddCard) AddCardDialog(onDismiss = { showAddCard = false })
 
     // Success Order Confirmation Dialog
     if (showSuccessDialog && placedOrder != null) {
@@ -252,29 +262,6 @@ fun CheckoutScreen(
                     Text(text = tr("back_to_home"), color = Color.White)
                 }
             }
-        )
-    }
-}
-
-@Composable
-fun PaymentOption(
-    title: String,
-    isSelected: Boolean,
-    onSelect: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onSelect() }
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(text = title, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextDark)
-        Spacer(modifier = Modifier.weight(1f))
-        RadioButton(
-            selected = isSelected,
-            onClick = onSelect,
-            colors = RadioButtonDefaults.colors(selectedColor = PrimaryOrange)
         )
     }
 }

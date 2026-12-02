@@ -4,11 +4,18 @@ import SwiftUI
 struct CheckoutScreen: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var cartManager = CartManager.shared
+    @ObservedObject var pricing = DeliveryPricingService.shared
     @ObservedObject var locationManager = LocationManager.shared
     @ObservedObject var localizationManager = LocalizationManager.shared
     @StateObject private var apiClient = APIClient.shared
     
-    @State private var selectedPaymentMethod: PaymentMethod = .cashOnDelivery
+    @ObservedObject var cardsManager = SavedCardsManager.shared
+    @State private var showAddCard: Bool = false
+    private let selectedPaymentMethod: PaymentMethod = .payOnline
+    private var paymentTitle: String {
+        cardsManager.selected.map { "\(selectedPaymentMethod.title) · \($0.maskedTitle)" } ?? selectedPaymentMethod.title
+    }
+    private var canSubmit: Bool { cartManager.canPlaceOrder && cardsManager.selected != nil }
     @State private var showAddressPicker: Bool = false
     @State private var isSubmitting: Bool = false
     @State private var confirmedOrder: PlacedOrder? = nil
@@ -24,8 +31,15 @@ struct CheckoutScreen: View {
                     // Step Progress Indicator: (1) Delivery - (2) Payment - (3) Review
                     localizedStepProgress
                     
-                    // Delivery Address Card (Screenshot 5)
-                    deliveryAddressCard
+                    // Delivery / Pickup switch
+                    OrderTypeToggle()
+                    
+                    // Delivery address or pickup point
+                    if cartManager.orderType == .delivery {
+                        deliveryAddressCard
+                    } else {
+                        pickupPointCard
+                    }
                     
                     // Payment Method Card (Screenshot 5)
                     paymentMethodCard
@@ -46,11 +60,11 @@ struct CheckoutScreen: View {
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
-                        .background(isSubmitting ? AppColor.primary.opacity(0.7) : AppColor.primary)
+                        .background(!canSubmit ? AppColor.textMuted : (isSubmitting ? AppColor.primary.opacity(0.7) : AppColor.primary))
                         .clipShape(Capsule())
                         .shadow(color: AppColor.primary.opacity(0.35), radius: 8, x: 0, y: 4)
                     }
-                    .disabled(isSubmitting)
+                    .disabled(isSubmitting || !canSubmit)
                     .padding(.top, 4)
                 }
                 .padding(.horizontal, AppMetrics.defaultPadding)
@@ -74,7 +88,10 @@ struct CheckoutScreen: View {
             }
         }
         .sheet(isPresented: $showAddressPicker) {
-            addressSelectionSheet
+            AddressPickerSheet()
+        }
+        .task(id: deliveryQuoteKey) {
+            if cartManager.orderType == .delivery { cartManager.refreshDeliveryQuote() }
         }
         .fullScreenCover(item: $confirmedOrder) { order in
             OrderConfirmationView(order: order) {
@@ -87,7 +104,7 @@ struct CheckoutScreen: View {
     // MARK: - Step Progress Indicator
     private var localizedStepProgress: some View {
         HStack(spacing: 8) {
-            stepItem(number: 1, title: tr("step_delivery"), isActive: currentStep == 1, isCompleted: currentStep > 1)
+            stepItem(number: 1, title: tr("step_receive"), isActive: currentStep == 1, isCompleted: currentStep > 1)
             
             dashLine(isPassed: currentStep >= 2)
             
@@ -168,7 +185,7 @@ struct CheckoutScreen: View {
                     .font(.system(size: 13, weight: .medium))
                     .foregroundColor(AppColor.textSecondary)
                 
-                Text(localizationManager.currentLanguage == .en ? "35 - 40 min" : "35 - 40 мин")
+                Text(cartManager.activeRestaurant?.deliveryTimeDisplay ?? (localizationManager.currentLanguage == .en ? "35 - 40 min" : "35 - 40 мин"))
                     .font(.system(size: 13))
                     .foregroundColor(AppColor.textPrimary)
             }
@@ -180,67 +197,147 @@ struct CheckoutScreen: View {
         .cardShadow()
     }
     
-    // MARK: - Payment Method Card (Screenshot 5)
-    private var paymentMethodCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(tr("payment_method"))
+    // MARK: - Pickup Point Card
+    private var pickupPointCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(tr("pickup_point"))
                 .font(.system(size: 15, weight: .bold))
                 .foregroundColor(AppColor.textPrimary)
             
-            // Cash on delivery
-            paymentOptionRow(
-                method: .cashOnDelivery,
-                title: tr("cash_on_delivery"),
-                systemIcon: "banknote"
-            )
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "bag")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(AppColor.primary)
+                    .frame(width: 36, height: 36)
+                    .background(AppColor.primaryLight)
+                    .clipShape(Circle())
+                
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(cartManager.activeRestaurantName)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(AppColor.textPrimary)
+                    
+                    Text(cartManager.activeRestaurant?.address ?? "")
+                        .font(.system(size: 13))
+                        .foregroundColor(AppColor.textSecondary)
+                        .lineLimit(2)
+                }
+            }
             
-            // Pay online
-            paymentOptionRow(
-                method: .payOnline,
-                title: tr("pay_online"),
-                systemIcon: "creditcard"
-            )
+            HStack(spacing: 6) {
+                Text(tr("ready_in"))
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(AppColor.textSecondary)
+                
+                Text(cartManager.activeRestaurant?.pickupTimeDisplay ?? "")
+                    .font(.system(size: 13))
+                    .foregroundColor(AppColor.textPrimary)
+            }
+            .padding(.top, 2)
+            
+            Text(tr("pickup_hint"))
+                .font(.system(size: 12))
+                .foregroundColor(AppColor.textSecondary)
         }
         .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(AppColor.cardBackground)
         .clipShape(RoundedRectangle(cornerRadius: AppMetrics.cardRadius))
         .cardShadow()
     }
     
-    private func paymentOptionRow(method: PaymentMethod, title: String, systemIcon: String) -> some View {
-        Button(action: {
-            withAnimation(.easeInOut(duration: 0.15)) {
-                selectedPaymentMethod = method
-            }
-        }) {
-            HStack(spacing: 12) {
-                Image(systemName: systemIcon)
-                    .font(.system(size: 16))
-                    .foregroundColor(AppColor.textPrimary)
-                    .frame(width: 24)
-                
-                Text(title)
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(AppColor.textPrimary)
-                
-                Spacer()
-                
-                // Orange Radio Button (Screenshot 5)
-                ZStack {
-                    Circle()
-                        .stroke(selectedPaymentMethod == method ? AppColor.primary : AppColor.textMuted, lineWidth: 1.5)
-                        .frame(width: 20, height: 20)
-                    
-                    if selectedPaymentMethod == method {
-                        Circle()
-                            .fill(AppColor.primary)
-                            .frame(width: 10, height: 10)
+    // MARK: - Payment Method Card (card only)
+    private var paymentMethodCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(tr("payment_method"))
+                .font(.system(size: 15, weight: .bold))
+                .foregroundColor(AppColor.textPrimary)
+
+            ForEach(cardsManager.cards) { card in
+                Button {
+                    withAnimation(.easeInOut(duration: 0.15)) { cardsManager.selectedId = card.id }
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "creditcard")
+                            .font(.system(size: 16))
+                            .foregroundColor(AppColor.textPrimary)
+                            .frame(width: 24)
+                        Text(card.maskedTitle)
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundColor(AppColor.textPrimary)
+                        Spacer()
+                        let isOn = cardsManager.selected?.id == card.id
+                        ZStack {
+                            Circle()
+                                .stroke(isOn ? AppColor.primary : AppColor.textMuted, lineWidth: 1.5)
+                                .frame(width: 20, height: 20)
+                            if isOn {
+                                Circle().fill(AppColor.primary).frame(width: 10, height: 10)
+                            }
+                        }
                     }
+                    .padding(.vertical, 8)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(PlainButtonStyle())
             }
-            .padding(.vertical, 8)
+
+            Button { showAddCard = true } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.system(size: 16))
+                        .foregroundColor(AppColor.primary)
+                        .frame(width: 24)
+                    Text(tr("add_card"))
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(AppColor.primary)
+                    Spacer()
+                }
+                .padding(.vertical, 8)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PlainButtonStyle())
+
+            if cardsManager.cards.isEmpty {
+                Text(tr("add_card_to_order"))
+                    .font(.system(size: 12))
+                    .foregroundColor(AppColor.primary)
+            }
         }
-        .buttonStyle(PlainButtonStyle())
+        .padding(16)
+        .background(AppColor.cardBackground)
+        .clipShape(RoundedRectangle(cornerRadius: AppMetrics.cardRadius))
+        .cardShadow()
+        .sheet(isPresented: $showAddCard) { AddCardView() }
+    }
+    
+    // MARK: - Delivery price hint (taxi-style tariff / errors)
+    @ViewBuilder
+    private var deliveryQuoteHint: some View {
+        switch cartManager.deliveryQuoteState {
+        case .outOfZone:
+            Text(tr("out_of_zone_hint"))
+                .font(.system(size: 12))
+                .foregroundColor(AppColor.primary)
+        case .failed:
+            Text(tr("address_not_found_hint"))
+                .font(.system(size: 12))
+                .foregroundColor(AppColor.primary)
+        case .ready:
+            if DeliveryTariff.flatFee == nil {
+                Text(tr("delivery_tariff_hint"))
+                    .font(.system(size: 12))
+                    .foregroundColor(AppColor.textSecondary)
+            }
+        case .loading, .none:
+            Text(tr("calculating_fee"))
+                .font(.system(size: 12))
+                .foregroundColor(AppColor.textSecondary)
+        }
+    }
+    
+    private var deliveryQuoteKey: String {
+        "\(cartManager.activeRestaurantId)|\(locationManager.selectedAddress)|\(cartManager.orderType.rawValue)"
     }
     
     // MARK: - Cost Summary (Screenshot 5)
@@ -256,14 +353,22 @@ struct CheckoutScreen: View {
                     .foregroundColor(AppColor.textPrimary)
             }
             
-            HStack {
-                Text(tr("delivery_fee"))
-                    .font(.system(size: 14))
-                    .foregroundColor(AppColor.textPrimary)
-                Spacer()
-                Text(formatTenge(cartManager.deliveryFee))
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(AppColor.textPrimary)
+            if cartManager.orderType == .delivery {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(tr("delivery_fee"))
+                            .font(.system(size: 14))
+                            .foregroundColor(AppColor.textPrimary)
+                        if case .ready(let quote) = cartManager.deliveryQuoteState, let distance = quote.distanceDisplay {
+                            Text("· \(distance)")
+                                .font(.system(size: 13))
+                                .foregroundColor(AppColor.textSecondary)
+                        }
+                        Spacer()
+                        DeliveryFeeValue(state: cartManager.deliveryQuoteState)
+                    }
+                    deliveryQuoteHint
+                }
             }
             
             HStack {
@@ -299,22 +404,30 @@ struct CheckoutScreen: View {
     // MARK: - Handle Place Order
     private func handlePlaceOrder() {
         isSubmitting = true
+        let type = cartManager.orderType
+        let restaurant = cartManager.activeRestaurant
+        let address = type == .delivery ? locationManager.selectedAddress : (restaurant?.address ?? "")
+        let fallbackEst = localizationManager.currentLanguage == .en ? "35 - 40 min" : "35 - 40 мин"
+        let est = restaurant?.timeDisplay(for: type) ?? fallbackEst
+        let orderedItems = cartManager.items
+        let orderedRestaurantId = cartManager.activeRestaurantId
         Task {
             let order = try? await apiClient.placeOrder(
                 restaurantId: cartManager.activeRestaurantId,
                 restaurantName: cartManager.activeRestaurantName,
                 items: cartManager.items,
                 subtotal: cartManager.subtotal,
-                deliveryFee: cartManager.deliveryFee,
+                deliveryFee: cartManager.appliedDeliveryFee,
                 discount: cartManager.discount,
                 total: cartManager.total,
-                deliveryAddress: locationManager.selectedAddress,
+                orderType: type,
+                deliveryAddress: address,
+                estimatedTime: est,
                 paymentMethod: selectedPaymentMethod
             )
             
             await MainActor.run {
                 self.isSubmitting = false
-                let est = localizationManager.currentLanguage == .en ? "35 - 40 min" : "35 - 40 мин"
                 if let order {
                     self.confirmedOrder = order
                 } else {
@@ -323,63 +436,22 @@ struct CheckoutScreen: View {
                         restaurantName: cartManager.activeRestaurantName,
                         itemsCount: cartManager.totalItemCount,
                         subtotal: cartManager.subtotal,
-                        deliveryFee: cartManager.deliveryFee,
+                        deliveryFee: cartManager.appliedDeliveryFee,
                         discount: cartManager.discount,
                         total: cartManager.total,
-                        address: locationManager.selectedAddress,
-                        paymentMethod: selectedPaymentMethod.title,
-                        orderType: "Delivery",
+                        address: address,
+                        paymentMethod: paymentTitle,
+                        orderType: type.rawValue,
                         status: "Confirmed",
                         createdAt: Date(),
                         estimatedDeliveryTime: est
                     )
                 }
-            }
-        }
-    }
-    
-    // MARK: - Address Picker
-    private var addressSelectionSheet: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(tr("saved_addresses"))
-                .font(.system(size: 18, weight: .bold))
-                .padding(.top, 20)
-            
-            ForEach(locationManager.savedAddresses, id: \.address) { item in
-                Button(action: {
-                    locationManager.selectAddress(label: item.label, address: item.address)
-                    showAddressPicker = false
-                }) {
-                    HStack(spacing: 12) {
-                        Image(systemName: item.label == "Home" ? "house.fill" : "briefcase.fill")
-                            .foregroundColor(AppColor.primary)
-                        
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(item.label)
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundColor(AppColor.textPrimary)
-                            Text(item.address)
-                                .font(.system(size: 13))
-                                .foregroundColor(AppColor.textSecondary)
-                        }
-                        
-                        Spacer()
-                        
-                        if locationManager.selectedAddress == item.address {
-                            Image(systemName: "checkmark.circle.fill")
-                                .foregroundColor(AppColor.primary)
-                        }
-                    }
-                    .padding()
-                    .background(AppColor.cardBackground)
-                    .cornerRadius(12)
-                    .cardShadow()
+                if let placed = self.confirmedOrder {
+                    OrderHistoryManager.shared.add(placed, restaurantId: orderedRestaurantId, items: orderedItems)
                 }
             }
-            Spacer()
         }
-        .padding()
-        .presentationDetents([.fraction(0.35)])
     }
 }
 
@@ -433,15 +505,15 @@ struct OrderConfirmationView: View {
                             .fontWeight(.semibold)
                     }
                     HStack {
-                        Text(tr("estimated_arrival"))
+                        Text(order.orderType == OrderType.pickup.rawValue ? tr("ready_in") : tr("estimated_arrival"))
                             .foregroundColor(AppColor.textSecondary)
                         Spacer()
-                        Text("🔥 \(order.estimatedDeliveryTime)")
+                        Text(order.estimatedDeliveryTime)
                             .fontWeight(.semibold)
                             .foregroundColor(AppColor.primary)
                     }
                     HStack {
-                        Text(tr("delivery_address"))
+                        Text(order.orderType == OrderType.pickup.rawValue ? tr("pickup_point") : tr("delivery_address"))
                             .foregroundColor(AppColor.textSecondary)
                         Spacer()
                         Text(order.address)

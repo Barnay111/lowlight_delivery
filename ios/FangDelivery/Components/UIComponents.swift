@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreLocation
 
 // MARK: - Search Bar Component (matching Screenshot 1 & 2)
 struct SearchBarView: View {
@@ -188,7 +189,250 @@ struct FoodVisualView: View {
     private var fallbackView: some View {
         ZStack {
             Color(hex: "#1A1412")
-            Text("🍔").font(.system(size: size * 0.5))
+            Image(systemName: "fork.knife")
+                .font(.system(size: size * 0.35))
+                .foregroundColor(.white.opacity(0.7))
         }
+    }
+}
+
+// MARK: - Address Picker Sheet (select / add / edit / delete)
+struct AddressPickerSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject var locationManager = LocationManager.shared
+    @ObservedObject var localizationManager = LocalizationManager.shared
+    @State private var editingAddress: SavedAddress? = nil
+    
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 12) {
+                    ForEach(locationManager.savedAddresses) { item in
+                        addressRow(item)
+                    }
+                    
+                    Button(action: {
+                        editingAddress = SavedAddress(label: "", address: "")
+                    }) {
+                        HStack(spacing: 10) {
+                            Image(systemName: "plus.circle.fill")
+                                .font(.system(size: 18))
+                            Text(tr("add_address"))
+                                .font(.system(size: 15, weight: .semibold))
+                        }
+                        .foregroundColor(AppColor.primary)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(AppColor.primaryLight)
+                        .cornerRadius(12)
+                    }
+                }
+                .padding()
+            }
+            .background(AppColor.background)
+            .navigationTitle(tr("saved_addresses"))
+            .navigationBarTitleDisplayMode(.inline)
+            .sheet(item: $editingAddress) { item in
+                AddressEditorView(address: item, isNew: !locationManager.savedAddresses.contains { $0.id == item.id })
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+    
+    private func iconName(for label: String) -> String {
+        let lower = label.lowercased()
+        if ["дом", "үй", "home"].contains(where: { lower.contains($0) }) { return "house.fill" }
+        if ["работа", "жұмыс", "work", "офис", "office"].contains(where: { lower.contains($0) }) { return "briefcase.fill" }
+        return "mappin.circle.fill"
+    }
+    
+    private func addressRow(_ item: SavedAddress) -> some View {
+        HStack(spacing: 14) {
+            Button(action: {
+                locationManager.select(item)
+                dismiss()
+            }) {
+                HStack(spacing: 14) {
+                    Image(systemName: iconName(for: item.label))
+                        .foregroundColor(AppColor.primary)
+                        .frame(width: 22)
+                    
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(item.label.isEmpty ? tr("address_field") : item.label)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(AppColor.textPrimary)
+                        Text(item.address)
+                            .font(.system(size: 13))
+                            .foregroundColor(AppColor.textSecondary)
+                            .multilineTextAlignment(.leading)
+                    }
+                    
+                    Spacer()
+                    
+                    if locationManager.selectedId == item.id {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundColor(AppColor.primary)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PlainButtonStyle())
+            
+            Button(action: { editingAddress = item }) {
+                Image(systemName: "pencil")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(AppColor.textSecondary)
+                    .frame(width: 32, height: 32)
+                    .background(AppColor.searchBarBg)
+                    .clipShape(Circle())
+            }
+            .buttonStyle(PlainButtonStyle())
+        }
+        .padding()
+        .background(AppColor.cardBackground)
+        .cornerRadius(12)
+        .cardShadow()
+    }
+}
+
+// MARK: - Address Editor
+struct AddressEditorView: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject var locationManager = LocationManager.shared
+    @State var address: SavedAddress
+    let isNew: Bool
+    @State private var showMap = false
+    /// Text that came from the map; coordinates are kept while the text still contains it
+    @State private var pickedText: String? = nil
+    
+    private var canSave: Bool {
+        !address.address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+    
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Button(action: { showMap = true }) {
+                        HStack(spacing: 12) {
+                            Image(systemName: "map.fill")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundColor(.white)
+                                .frame(width: 34, height: 34)
+                                .background(AppColor.primary)
+                                .clipShape(RoundedRectangle(cornerRadius: 9))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(tr("choose_on_map"))
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundColor(AppColor.textPrimary)
+                                Text(address.latitude != nil ? tr("point_on_map_selected") : tr("choose_on_map_sub"))
+                                    .font(.system(size: 12))
+                                    .foregroundColor(address.latitude != nil ? AppColor.discountGreen : AppColor.textSecondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(AppColor.textMuted)
+                        }
+                    }
+                }
+                Section(tr("address_name")) {
+                    TextField(tr("address_name_placeholder"), text: $address.label)
+                }
+                Section(tr("address_field")) {
+                    TextField(tr("address_field_placeholder"), text: $address.address, axis: .vertical)
+                        .lineLimit(2...4)
+                }
+                if !isNew && locationManager.savedAddresses.count > 1 {
+                    Section {
+                        Button(role: .destructive) {
+                            locationManager.delete(address)
+                            dismiss()
+                        } label: {
+                            Text(tr("delete_address"))
+                                .frame(maxWidth: .infinity)
+                        }
+                    }
+                }
+            }
+            .navigationTitle(isNew ? tr("new_address") : tr("edit_address"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(tr("cancel")) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(tr("save")) {
+                        address.label = address.label.trimmingCharacters(in: .whitespacesAndNewlines)
+                        address.address = address.address.trimmingCharacters(in: .whitespacesAndNewlines)
+                        // Typed a completely different address after picking on the map: coordinates no longer match
+                        if let pickedText, !address.address.contains(pickedText) {
+                            address.latitude = nil
+                            address.longitude = nil
+                        }
+                        locationManager.save(address)
+                        dismiss()
+                    }
+                    .disabled(!canSave)
+                    .tint(AppColor.primary)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .fullScreenCover(isPresented: $showMap) {
+            MapAddressPicker(initialCoordinate: address.latitude.flatMap { lat in
+                address.longitude.map { CLLocationCoordinate2D(latitude: lat, longitude: $0) }
+            }) { picked in
+                address.address = picked.address
+                address.latitude = picked.coordinate.latitude
+                address.longitude = picked.coordinate.longitude
+                pickedText = picked.address
+            }
+        }
+    }
+}
+
+// MARK: - Order Type Toggle (Delivery / Pickup)
+struct OrderTypeToggle: View {
+    @ObservedObject var cartManager = CartManager.shared
+    @ObservedObject var localizationManager = LocalizationManager.shared
+    @Namespace private var pill
+    
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(OrderType.allCases) { type in
+                let isSelected = cartManager.orderType == type
+                Button(action: {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                        cartManager.orderType = type
+                    }
+                }) {
+                    HStack(spacing: 6) {
+                        Image(systemName: type.iconName)
+                            .font(.system(size: 13, weight: .semibold))
+                        Text(type.title)
+                            .font(.system(size: 14, weight: .semibold))
+                    }
+                    .foregroundColor(isSelected ? .white : AppColor.textSecondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .background(
+                        ZStack {
+                            if isSelected {
+                                Capsule()
+                                    .fill(AppColor.primary)
+                                    .matchedGeometryEffect(id: "pill", in: pill)
+                                    .shadow(color: AppColor.primary.opacity(0.3), radius: 6, x: 0, y: 3)
+                            }
+                        }
+                    )
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(PlainButtonStyle())
+            }
+        }
+        .padding(4)
+        .background(AppColor.searchBarBg)
+        .clipShape(Capsule())
     }
 }

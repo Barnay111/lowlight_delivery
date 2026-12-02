@@ -73,6 +73,8 @@ public class AuthService {
             .email(request.email())
             .passwordHash(passwordEncoder.encode(request.password()))
             .fullName(request.fullName())
+            .consentVersion(request.consentVersion())
+            .consentAcceptedAt(java.time.Instant.now())
             .anonymous(false)
             .role("client")
             .build();

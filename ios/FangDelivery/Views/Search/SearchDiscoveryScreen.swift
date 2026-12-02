@@ -18,23 +18,6 @@ enum CuisineFilter: String, CaseIterable, Identifiable {
     
     var id: String { rawValue }
     
-    var emoji: String {
-        switch self {
-        case .all: return "⭐️"
-        case .pizza: return "🍕"
-        case .burgers: return "🍔"
-        case .korean: return "🥢"
-        case .italian: return "🍝"
-        case .japanese: return "🍣"
-        case .asian: return "🥡"
-        case .chicken: return "🍗"
-        case .coffee: return "☕️"
-        case .dessert: return "🍰"
-        case .mexican: return "🌮"
-        case .eastern: return "🥙"
-        case .sandwiches: return "🥪"
-        }
-    }
     
     func matches(restaurant: Restaurant) -> Bool {
         switch self {
@@ -136,12 +119,8 @@ struct SearchDiscoveryScreen: View {
                                         selectedCuisine = filter
                                     }
                                 }) {
-                                    HStack(spacing: 6) {
-                                        Text(filter.emoji)
-                                            .font(.system(size: 13))
-                                        Text(tr(filter.rawValue))
-                                            .font(.system(size: 13, weight: selectedCuisine == filter ? .semibold : .medium))
-                                    }
+                                    Text(tr(filter.rawValue))
+                                        .font(.system(size: 13, weight: selectedCuisine == filter ? .semibold : .medium))
                                     .foregroundColor(selectedCuisine == filter ? .white : AppColor.textPrimary)
                                     .padding(.horizontal, 14)
                                     .padding(.vertical, 8)

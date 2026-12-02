@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -14,6 +16,23 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
+
+        // 2GIS Catalog API key: `dgis.apiKey=...` in local.properties (gitignored)
+        val localProps = Properties().apply {
+            rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+        }
+        val dgisKey = (localProps.getProperty("dgis.apiKey") ?: System.getenv("DGIS_API_KEY") ?: "").trim()
+        buildConfigField("String", "DGIS_API_KEY", "\"$dgisKey\"")
+
+        // Backend base URL (`api.baseUrl`) and Google OAuth *web* client ID (`google.webClientId`,
+        // the same audience the backend checks in GOOGLE_CLIENT_ID). Both live in local.properties.
+        val apiBase = (localProps.getProperty("api.baseUrl") ?: "http://10.0.2.2:8081").trim()
+        buildConfigField("String", "API_BASE_URL", "\"$apiBase\"")
+        val googleClientId = (localProps.getProperty("google.webClientId") ?: System.getenv("GOOGLE_WEB_CLIENT_ID") ?: "").trim()
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleClientId\"")
+        // Site hosting /terms, /privacy and /consent (`legal.baseUrl` in local.properties)
+        val legalBase = (localProps.getProperty("legal.baseUrl") ?: "https://lowlight.kz").trim()
+        buildConfigField("String", "LEGAL_BASE_URL", "\"$legalBase\"")
 
         vectorDrawables {
             useSupportLibrary = true
@@ -38,6 +57,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     packaging {
         resources {
@@ -64,6 +84,14 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.7.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.4")
     
+    // Map view for the 2GIS tile layer
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
+
+    // Sign in with Google (Credential Manager)
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 

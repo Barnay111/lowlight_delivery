@@ -63,6 +63,13 @@ public class Client {
     @Builder.Default
     private boolean notifyPromotions = true;
 
+    /** Version of the legal documents accepted at sign-up and when (personal-data consent, RK Law 94-V). */
+    @Column(name = "consent_version")
+    private String consentVersion;
+
+    @Column(name = "consent_accepted_at")
+    private Instant consentAcceptedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

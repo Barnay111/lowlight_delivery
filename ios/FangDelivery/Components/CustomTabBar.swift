@@ -4,15 +4,13 @@ import SwiftUI
 enum AppTab: Int, CaseIterable {
     case home = 0
     case search = 1
-    case favorites = 2
-    case cart = 3
-    case profile = 4
+    case cart = 2
+    case profile = 3
     
     var title: String {
         switch self {
         case .home: return tr("tab_home")
         case .search: return tr("tab_search")
-        case .favorites: return tr("tab_favorites")
         case .cart: return tr("tab_cart")
         case .profile: return tr("tab_profile")
         }
@@ -22,7 +20,6 @@ enum AppTab: Int, CaseIterable {
         switch self {
         case .home: return "house.fill"
         case .search: return "magnifyingglass"
-        case .favorites: return "heart"
         case .cart: return "cart"
         case .profile: return "person"
         }
@@ -45,7 +42,7 @@ struct CustomTabBar: View {
                 }) {
                     VStack(spacing: 4) {
                         ZStack(alignment: .topTrailing) {
-                            Image(systemName: tab == .favorites && selectedTab == .favorites ? "heart.fill" : tab.iconName)
+                            Image(systemName: tab.iconName)
                                 .font(.system(size: 20))
                                 .foregroundColor(selectedTab == tab ? AppColor.primary : AppColor.textSecondary)
                                 .frame(height: 24)
@@ -98,8 +95,6 @@ struct MainTabView: View {
                     })
                 case .search:
                     SearchDiscoveryScreen()
-                case .favorites:
-                    FavoritesScreen()
                 case .cart:
                     CartScreen(onExploreFood: {
                         selectedTab = .home

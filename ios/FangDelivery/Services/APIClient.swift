@@ -64,6 +64,8 @@ struct BackendCreateOrderRequest: Codable {
     struct BackendOrderItemRequest: Codable {
         let menuItemId: String
         let quantity: Int
+        /// Personalization, e.g. ["size:double", "extra:cheese"]
+        var options: [String] = []
     }
 }
 
@@ -91,6 +93,8 @@ final class APIClient: ObservableObject {
         self.session = URLSession(configuration: config)
     }
     
+    var baseURL: String { baseURLString }
+
     func setBaseURL(_ url: String) {
         self.baseURLString = url
     }
@@ -156,7 +160,6 @@ final class APIClient: ObservableObject {
             DispatchQueue.main.async { self.isConnectedToLiveBackend = true }
             if backendCategories.isEmpty { return MockData.categories }
             return backendCategories.enumerated().map { index, cat in
-                let emoji = ["🍕", "🍔", "🌯", "🥤", "🍰"][index % 5]
                 let img = ["cat_pizza", "cat_burger", "cat_wrap", "cat_drinks", "cat_dessert"][index % 5]
                 let name = cat.nameEn ?? cat.nameRu ?? "Category"
                 return FoodCategory(
@@ -165,7 +168,6 @@ final class APIClient: ObservableObject {
                     nameKk: cat.nameEn ?? name,
                     nameEn: name,
                     imageName: img,
-                    iconEmoji: emoji,
                     iconUrl: cat.iconUrl
                 )
             }
@@ -183,18 +185,20 @@ final class APIClient: ObservableObject {
         deliveryFee: Double,
         discount: Double,
         total: Double,
+        orderType: OrderType = .delivery,
         deliveryAddress: String,
+        estimatedTime: String = "35 - 40 min",
         paymentMethod: PaymentMethod
     ) async throws -> PlacedOrder {
         let orderReq = BackendCreateOrderRequest(
             cafeId: restaurantId,
-            orderType: "delivery",
+            orderType: orderType.rawValue,
             paymentMethod: paymentMethod.rawValue,
-            customerName: "Guest User",
-            customerPhone: "+92 300 1234567",
+            customerName: UserProfileManager.shared.profile.name.isEmpty ? "Guest" : UserProfileManager.shared.profile.name,
+            customerPhone: UserProfileManager.shared.profile.phone,
             deliveryAddress: deliveryAddress,
-            notes: "Fast delivery please",
-            items: items.map { BackendCreateOrderRequest.BackendOrderItemRequest(menuItemId: $0.menuItem.id, quantity: $0.quantity) }
+            notes: "",
+            items: items.map { BackendCreateOrderRequest.BackendOrderItemRequest(menuItemId: $0.menuItem.id, quantity: $0.quantity, options: $0.options.map { "\($0.groupId):\($0.optionId)" }) }
         )
         
         let orderId = "#\(Int.random(in: 100000...999999))"
@@ -208,10 +212,10 @@ final class APIClient: ObservableObject {
             total: total,
             address: deliveryAddress,
             paymentMethod: paymentMethod.title,
-            orderType: "Delivery",
+            orderType: orderType.rawValue,
             status: "Order Confirmed",
             createdAt: Date(),
-            estimatedDeliveryTime: "35 - 40 min"
+            estimatedDeliveryTime: estimatedTime
         )
         
         guard let url = URL(string: "\(baseURLString)/orders") else {
@@ -237,10 +241,10 @@ final class APIClient: ObservableObject {
                         total: decoded.totalPrice ?? total,
                         address: deliveryAddress,
                         paymentMethod: paymentMethod.title,
-                        orderType: "Delivery",
+                        orderType: orderType.rawValue,
                         status: decoded.status,
                         createdAt: Date(),
-                        estimatedDeliveryTime: "35 - 40 min"
+                        estimatedDeliveryTime: estimatedTime
                     )
                 }
             }

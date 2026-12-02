@@ -7,7 +7,6 @@ struct FoodCategory: Identifiable, Hashable, Codable {
     let nameKk: String
     let nameEn: String
     let imageName: String
-    let iconEmoji: String
     let iconUrl: String?
     
     init(
@@ -16,7 +15,6 @@ struct FoodCategory: Identifiable, Hashable, Codable {
         nameKk: String,
         nameEn: String,
         imageName: String = "cat_burger",
-        iconEmoji: String = "🍔",
         iconUrl: String? = nil
     ) {
         self.id = id
@@ -24,7 +22,6 @@ struct FoodCategory: Identifiable, Hashable, Codable {
         self.nameKk = nameKk
         self.nameEn = nameEn
         self.imageName = imageName
-        self.iconEmoji = iconEmoji
         self.iconUrl = iconUrl
     }
     
@@ -130,8 +127,22 @@ struct Restaurant: Identifiable, Hashable, Codable {
         }
     }
     
+    /// Time until the order is ready to be picked up at the restaurant
+    var pickupTimeDisplay: String {
+        let low = max(10, deliveryTimeMin - 20)
+        let high = low + 5
+        switch LocalizationManager.shared.currentLanguage {
+        case .kk, .ru: return "\(low) - \(high) мин"
+        case .en: return "\(low) - \(high) min"
+        }
+    }
+    
+    func timeDisplay(for type: OrderType) -> String {
+        type == .delivery ? deliveryTimeDisplay : pickupTimeDisplay
+    }
+    
     var cuisineAndPriceDisplay: String {
-        "\(priceCategory) \(cuisineType)"
+        cuisineType
     }
     
     var formattedRating: String {
@@ -153,43 +164,77 @@ struct CartItem: Identifiable, Hashable {
     var quantity: Int
     let restaurantId: String
     let restaurantName: String
+    /// Personalization chosen in the dish sheet
+    let options: [SelectedDishOption]
     
-    init(menuItem: FoodMenuItem, quantity: Int = 1, restaurantId: String, restaurantName: String) {
+    init(menuItem: FoodMenuItem, quantity: Int = 1, restaurantId: String, restaurantName: String, options: [SelectedDishOption] = []) {
         self.id = UUID()
         self.menuItem = menuItem
         self.quantity = quantity
         self.restaurantId = restaurantId
         self.restaurantName = restaurantName
+        self.options = options
+    }
+    
+    /// Dish price + option surcharges
+    var unitPrice: Double {
+        menuItem.price + options.reduce(0) { $0 + $1.price }
     }
     
     var totalItemPrice: Double {
-        menuItem.price * Double(quantity)
+        unitPrice * Double(quantity)
+    }
+    
+    /// "Двойной, + Сыр, без лука"
+    var optionsSummary: String {
+        options.map(\.displayName).joined(separator: ", ")
     }
 }
 
 // MARK: - Payment Method Enum
+/// Only online card payment is supported.
 enum PaymentMethod: String, CaseIterable, Identifiable, Codable {
-    case cashOnDelivery = "cash"
     case payOnline = "online"
-    case kaspiPay = "kaspi"
     
     var id: String { rawValue }
-    
-    var title: String {
-        switch self {
-        case .cashOnDelivery: return tr("cash_on_delivery")
-        case .payOnline: return tr("pay_online")
-        case .kaspiPay: return "Kaspi Pay"
+    var title: String { tr("pay_online") }
+    var iconName: String { "creditcard" }
+}
+
+// MARK: - Saved bank card (masked — full number and CVV are never stored)
+struct SavedCard: Identifiable, Codable, Hashable {
+    enum Brand: String, Codable {
+        case visa, mastercard, mir, unionpay, amex, other
+
+        var title: String {
+            switch self {
+            case .visa: return "Visa"
+            case .mastercard: return "Mastercard"
+            case .mir: return "МИР"
+            case .unionpay: return "UnionPay"
+            case .amex: return "Amex"
+            case .other: return tr("card_generic")
+            }
+        }
+
+        static func detect(_ digits: String) -> Brand {
+            if digits.hasPrefix("4") { return .visa }
+            if let p2 = Int(digits.prefix(2)), (51...55).contains(p2) { return .mastercard }
+            if let p4 = Int(digits.prefix(4)), (2221...2720).contains(p4) { return .mastercard }
+            if let p4 = Int(digits.prefix(4)), (2200...2204).contains(p4) { return .mir }
+            if digits.hasPrefix("62") { return .unionpay }
+            if digits.hasPrefix("34") || digits.hasPrefix("37") { return .amex }
+            return .other
         }
     }
-    
-    var iconName: String {
-        switch self {
-        case .cashOnDelivery: return "banknote"
-        case .payOnline: return "creditcard"
-        case .kaspiPay: return "qrcode"
-        }
-    }
+
+    var id: String = UUID().uuidString
+    let brand: Brand
+    let last4: String
+    let expiry: String      // "MM/YY"
+    let holder: String
+
+    var maskedTitle: String { "\(brand.title) •••• \(last4)" }
 }
 
 // MARK: - Placed Order Model
@@ -207,4 +252,26 @@ struct PlacedOrder: Identifiable, Codable {
     let status: String
     let createdAt: Date
     let estimatedDeliveryTime: String
+}
+
+// MARK: - Order Type (Delivery / Pickup)
+enum OrderType: String, CaseIterable, Identifiable, Codable {
+    case delivery
+    case pickup
+    
+    var id: String { rawValue }
+    
+    var title: String {
+        switch self {
+        case .delivery: return tr("order_type_delivery")
+        case .pickup: return tr("order_type_pickup")
+        }
+    }
+    
+    var iconName: String {
+        switch self {
+        case .delivery: return "bicycle"
+        case .pickup: return "bag"
+        }
+    }
 }

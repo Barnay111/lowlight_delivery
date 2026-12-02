@@ -3,6 +3,8 @@ import SwiftUI
 // MARK: - Cart Screen with Localization (matching Screenshot 4)
 struct CartScreen: View {
     @ObservedObject var cartManager = CartManager.shared
+    @ObservedObject var pricing = DeliveryPricingService.shared
+    @ObservedObject var locationManager = LocationManager.shared
     @ObservedObject var localizationManager = LocalizationManager.shared
     @State private var navigateToCheckout: Bool = false
     @State private var isEditing: Bool = false
@@ -26,6 +28,9 @@ struct CartScreen: View {
                             // Cart Items List
                             cartItemsList
                             
+                            // Delivery / Pickup switch
+                            OrderTypeToggle()
+                            
                             // Cost Summary Breakdown (Screenshot 4)
                             costSummaryCard
                             
@@ -38,10 +43,11 @@ struct CartScreen: View {
                                     .foregroundColor(.white)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 16)
-                                    .background(AppColor.primary)
+                                    .background(cartManager.canPlaceOrder ? AppColor.primary : AppColor.textMuted)
                                     .clipShape(Capsule())
-                                    .shadow(color: AppColor.primary.opacity(0.35), radius: 8, x: 0, y: 4)
+                                    .shadow(color: AppColor.primary.opacity(cartManager.canPlaceOrder ? 0.35 : 0), radius: 8, x: 0, y: 4)
                             }
+                            .disabled(!cartManager.canPlaceOrder)
                             .padding(.top, 4)
                         }
                         .padding(.horizontal, AppMetrics.defaultPadding)
@@ -51,6 +57,9 @@ struct CartScreen: View {
                 }
             }
             .navigationBarHidden(true)
+            .task(id: deliveryQuoteKey) {
+                if cartManager.orderType == .delivery { cartManager.refreshDeliveryQuote() }
+            }
             .navigationDestination(isPresented: $navigateToCheckout) {
                 CheckoutScreen()
             }
@@ -94,6 +103,13 @@ struct CartScreen: View {
                             .foregroundColor(AppColor.textPrimary)
                             .lineLimit(1)
                         
+                        if !item.options.isEmpty {
+                            Text(item.optionsSummary)
+                                .font(.system(size: 12))
+                                .foregroundColor(AppColor.textSecondary)
+                                .lineLimit(2)
+                        }
+                        
                         HStack(spacing: 4) {
                             Image(systemName: "star.fill")
                                 .font(.system(size: 11))
@@ -104,7 +120,7 @@ struct CartScreen: View {
                                 .foregroundColor(AppColor.textSecondary)
                         }
                         
-                        Text(item.menuItem.formattedPrice)
+                        Text(formatTenge(item.unitPrice))
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundColor(AppColor.textPrimary)
                     }
@@ -138,6 +154,35 @@ struct CartScreen: View {
         }
     }
     
+    // MARK: - Delivery price hint (taxi-style tariff / errors)
+    @ViewBuilder
+    private var deliveryQuoteHint: some View {
+        switch cartManager.deliveryQuoteState {
+        case .outOfZone:
+            Text(tr("out_of_zone_hint"))
+                .font(.system(size: 12))
+                .foregroundColor(AppColor.primary)
+        case .failed:
+            Text(tr("address_not_found_hint"))
+                .font(.system(size: 12))
+                .foregroundColor(AppColor.primary)
+        case .ready:
+            if DeliveryTariff.flatFee == nil {
+                Text(tr("delivery_tariff_hint"))
+                    .font(.system(size: 12))
+                    .foregroundColor(AppColor.textSecondary)
+            }
+        case .loading, .none:
+            Text(tr("calculating_fee"))
+                .font(.system(size: 12))
+                .foregroundColor(AppColor.textSecondary)
+        }
+    }
+    
+    private var deliveryQuoteKey: String {
+        "\(cartManager.activeRestaurantId)|\(locationManager.selectedAddress)|\(cartManager.orderType.rawValue)"
+    }
+    
     // MARK: - Cost Summary (Screenshot 4)
     private var costSummaryCard: some View {
         VStack(spacing: 12) {
@@ -151,14 +196,22 @@ struct CartScreen: View {
                     .foregroundColor(AppColor.textPrimary)
             }
             
-            HStack {
-                Text(tr("delivery_fee"))
-                    .font(.system(size: 14))
-                    .foregroundColor(AppColor.textPrimary)
-                Spacer()
-                Text(formatTenge(cartManager.deliveryFee))
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(AppColor.textPrimary)
+            if cartManager.orderType == .delivery {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(tr("delivery_fee"))
+                            .font(.system(size: 14))
+                            .foregroundColor(AppColor.textPrimary)
+                        if case .ready(let quote) = cartManager.deliveryQuoteState, let distance = quote.distanceDisplay {
+                            Text("· \(distance)")
+                                .font(.system(size: 13))
+                                .foregroundColor(AppColor.textSecondary)
+                        }
+                        Spacer()
+                        DeliveryFeeValue(state: cartManager.deliveryQuoteState)
+                    }
+                    deliveryQuoteHint
+                }
             }
             
             HStack {

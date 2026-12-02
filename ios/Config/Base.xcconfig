@@ -1,0 +1,5 @@
+// Site hosting /terms, /privacy and /consent ("//" must be split for xcconfig)
+LEGAL_BASE_URL = https:/$()/lowlight.kz
+
+// Base settings. Secrets.xcconfig is optional and git-ignored.
+#include? "Secrets.xcconfig"

@@ -8,64 +8,56 @@ enum MockData {
             nameRu: "Бургеры",
             nameKk: "Бургерлер",
             nameEn: "Burgers",
-            imageName: "cat_burger",
-            iconEmoji: "🍔"
+            imageName: "cat_burger"
         ),
         FoodCategory(
             id: "cat_pizza",
             nameRu: "Пицца",
             nameKk: "Пицца",
             nameEn: "Pizza",
-            imageName: "cat_pizza",
-            iconEmoji: "🍕"
+            imageName: "cat_pizza"
         ),
         FoodCategory(
             id: "cat_soup",
             nameRu: "Супы",
             nameKk: "Сорпалар",
             nameEn: "Soups",
-            imageName: "dish_chicken",
-            iconEmoji: "🍲"
+            imageName: "dish_chicken"
         ),
         FoodCategory(
             id: "cat_breakfast",
             nameRu: "Завтраки",
             nameKk: "Таңғы ас",
             nameEn: "Breakfast",
-            imageName: "dish_croissant",
-            iconEmoji: "🥐"
+            imageName: "dish_croissant"
         ),
         FoodCategory(
             id: "cat_snacks",
             nameRu: "Закуски",
             nameKk: "Тіскебасарлар",
             nameEn: "Snacks",
-            imageName: "dish_nuggets",
-            iconEmoji: "🍟"
+            imageName: "dish_nuggets"
         ),
         FoodCategory(
             id: "cat_wrap",
             nameRu: "Роллы",
             nameKk: "Орамалар",
             nameEn: "Wraps",
-            imageName: "cat_wrap",
-            iconEmoji: "🌯"
+            imageName: "cat_wrap"
         ),
         FoodCategory(
             id: "cat_drinks",
             nameRu: "Напитки",
             nameKk: "Сусындар",
             nameEn: "Drinks",
-            imageName: "cat_drinks",
-            iconEmoji: "🥤"
+            imageName: "cat_drinks"
         ),
         FoodCategory(
             id: "cat_dessert",
             nameRu: "Десерты",
             nameKk: "Десерттер",
             nameEn: "Dessert",
-            imageName: "cat_dessert",
-            iconEmoji: "🍰"
+            imageName: "cat_dessert"
         )    ]
     
     // MARK: - Standard Initial Cart Menu in Tenge

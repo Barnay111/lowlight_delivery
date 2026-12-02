@@ -115,18 +115,46 @@ data class CartItem(
     val menuItem: FoodMenuItem,
     var quantity: Int = 1,
     val restaurantId: String,
-    val restaurantName: String
-)
+    val restaurantName: String,
+    val options: List<SelectedDishOption> = emptyList()
+) {
+    /** Dish price plus option surcharges */
+    val unitPrice: Double get() = menuItem.price + options.sumOf { it.price }
+    val totalItemPrice: Double get() = unitPrice * quantity
+    val optionsSummary: String get() = options.joinToString(", ") { it.displayName }
+}
 
 enum class PaymentMethod(val id: String) {
-    CASH_ON_DELIVERY("cash"),
     PAY_ONLINE("online");
 
     val title: String
-        get() = when (this) {
-            CASH_ON_DELIVERY -> tr("cash_on_delivery")
-            PAY_ONLINE -> tr("pay_online")
+        get() = tr("pay_online")
+}
+
+/** Saved bank card. Only masked data is stored: never the full number or CVV. */
+data class SavedCard(
+    val id: String = UUID.randomUUID().toString(),
+    val brand: Brand,
+    val last4: String,
+    val expiry: String,
+    val holder: String = ""
+) {
+    enum class Brand(val title: String) {
+        VISA("Visa"), MASTERCARD("Mastercard"), MIR("МИР"), UNIONPAY("UnionPay"), AMEX("Amex"), OTHER("Card");
+
+        companion object {
+            fun detect(digits: String): Brand = when {
+                digits.startsWith("4") -> VISA
+                digits.take(2).toIntOrNull() in 51..55 || digits.take(4).toIntOrNull() in 2221..2720 -> MASTERCARD
+                digits.take(4).toIntOrNull() in 2200..2204 -> MIR
+                digits.startsWith("62") -> UNIONPAY
+                digits.startsWith("34") || digits.startsWith("37") -> AMEX
+                else -> OTHER
+            }
         }
+    }
+
+    val maskedTitle: String get() = "${brand.title} •••• $last4"
 }
 
 data class PlacedOrder(

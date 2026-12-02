@@ -37,7 +37,8 @@ import kz.fangapp.delivery.ui.theme.*
 @Composable
 fun HomeScreen(
     onNavigateToSearch: () -> Unit,
-    onSelectRestaurant: (Restaurant) -> Unit
+    onSelectRestaurant: (Restaurant) -> Unit,
+    onPickAddress: () -> Unit = {}
 ) {
     val lang by LocalizationManager.currentLanguage.collectAsState()
     var selectedCategoryId by remember { mutableStateOf<String?>(null) }
@@ -60,12 +61,15 @@ fun HomeScreen(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable { }
+                    modifier = Modifier.weight(1f).clickable { onPickAddress() }
                 ) {
                     Icon(Icons.Default.LocationOn, contentDescription = null, tint = PrimaryOrange, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = LocationManager.shortDisplay.value,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                         color = TextDark
@@ -73,7 +77,7 @@ fun HomeScreen(
                     Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = TextGray, modifier = Modifier.size(16.dp))
                 }
 
-                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.width(8.dp))
 
                 // Language Dropdown Pill
                 LanguageDropdownPill()

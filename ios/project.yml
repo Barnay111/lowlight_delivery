@@ -10,12 +10,18 @@ targets:
     deploymentTarget: "17.0"
     sources:
       - FangDelivery
+    configFiles:
+      Debug: Config/Base.xcconfig
+      Release: Config/Base.xcconfig
     settings:
       base:
+        INFOPLIST_FILE: FangDelivery/Info.plist
+        CODE_SIGN_ENTITLEMENTS: FangDelivery/FangDelivery.entitlements
         PRODUCT_NAME: "FangDelivery"
         PRODUCT_BUNDLE_IDENTIFIER: "kz.fangapp.delivery"
-        INFOPLIST_KEY_CFBundleDisplayName: "Fang Delivery"
+        INFOPLIST_KEY_CFBundleDisplayName: "Lowlight"
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Нужно, чтобы показать ваше местоположение на карте и быстрее указать адрес доставки"
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait"
         SWIFT_VERSION: "5.0"
         GENERATE_INFOPLIST_FILE: YES
