@@ -132,6 +132,9 @@ func (s *Service) Catalog(ctx context.Context) (*CatalogResponse, error) {
 			return nil, err
 		}
 		v.UUID = id.String()
+		if freeDeliveryForAll {
+			v.DeliveryFee, v.FreeDeliveryThreshold = &zero, &zero
+		}
 		v.Tags = emptyIfNil(v.Tags)
 		v.Sections = emptyIfNil(sections[id])
 		v.MenuItems = emptyIfNil(items[id])

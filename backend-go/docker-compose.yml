@@ -67,6 +67,7 @@ services:
       R2_PUBLIC_DOMAIN: ${R2_PUBLIC_DOMAIN}
       IIKO_API_BASE_URL: ${IIKO_API_BASE_URL:-https://api-ru.iiko.services}
       IIKO_API_LOGIN: ${IIKO_API_LOGIN}
+      DELIVERY_FREE_FOR_ALL: ${DELIVERY_FREE_FOR_ALL:-true}
     volumes:
       # Menu-item photos land on local disk - bind-mount them so
       # they survive `docker compose up --build` and are inspectable from the host.

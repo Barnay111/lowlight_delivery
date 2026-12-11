@@ -192,6 +192,19 @@ type RestaurantResponse struct {
 	WorkingHours        []WorkingHoursResponse `json:"workingHours"`
 }
 
+// freeDeliveryForAll mirrors config Delivery.FreeForAll (set once in New): venue cards then
+// show a zero delivery fee, which is what the apps fall back to when the quote is unreachable.
+var freeDeliveryForAll bool
+
+var zero = decimal.Zero
+
+func venueDeliveryFee(fee *decimal.Decimal) *decimal.Decimal {
+	if freeDeliveryForAll {
+		return &zero // also when unset: the iOS app would otherwise fall back to 600 ₸
+	}
+	return fee
+}
+
 func toRestaurant(r *store.Restaurant, hours []WorkingHoursResponse) RestaurantResponse {
 	return RestaurantResponse{
 		ID: r.ID.String(), OwnerID: idString(r.OwnerID),
@@ -200,7 +213,7 @@ func toRestaurant(r *store.Restaurant, hours []WorkingHoursResponse) RestaurantR
 		ImageURL: r.ImageURL, BannerURL: r.BannerURL, Address: r.Address, Phone: r.Phone, City: r.City,
 		Rating: r.Rating, Latitude: r.Latitude, Longitude: r.Longitude,
 		DeliveryTimeMin: r.DeliveryTimeMin, DeliveryTimeMax: r.DeliveryTimeMax,
-		DeliveryFee: r.DeliveryFee, MinimumOrder: r.MinimumOrder,
+		DeliveryFee: venueDeliveryFee(r.DeliveryFee), MinimumOrder: r.MinimumOrder,
 		Open: r.Open, Status: r.Status, Slug: r.Slug, KaspiLink: r.KaspiLink,
 		DeliveryEnabled: r.DeliveryEnabled, PickupEnabled: r.PickupEnabled, BookingEnabled: r.BookingEnabled,
 		CertificatesEnabled: r.CertificatesEnabled, ModerationStatus: r.ModerationStatus,

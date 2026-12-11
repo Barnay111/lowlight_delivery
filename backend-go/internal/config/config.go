@@ -82,6 +82,11 @@ type DeliveryConfig struct {
 	FreeThreshold       decimal.Decimal
 	SmallOrderThreshold decimal.Decimal
 	SmallOrderFee       decimal.Decimal
+	// FreeForAll makes delivery free at every venue: customers pay nothing for delivery
+	// (no distance fee, no surge, no small-order fee), while couriers are still paid the
+	// full distance price. On by default in this build; DELIVERY_FREE_FOR_ALL=false turns
+	// the regular pricing back on.
+	FreeForAll bool
 }
 
 func Load() (*Config, error) {
@@ -148,6 +153,7 @@ func Load() (*Config, error) {
 			FreeThreshold:       envDec("DELIVERY_FREE_THRESHOLD", "10000"),
 			SmallOrderThreshold: envDec("DELIVERY_SMALL_ORDER_THRESHOLD", "2000"),
 			SmallOrderFee:       envDec("DELIVERY_SMALL_ORDER_FEE", "200"),
+			FreeForAll:          envBool("DELIVERY_FREE_FOR_ALL", true),
 		},
 	}
 	if len(c.JWTSecret) < 32 {
@@ -181,6 +187,13 @@ func envInt(key string, def int) int {
 
 func envFloat(key string, def float64) float64 {
 	if v, err := strconv.ParseFloat(env(key), 64); err == nil {
+		return v
+	}
+	return def
+}
+
+func envBool(key string, def bool) bool {
+	if v, err := strconv.ParseBool(env(key)); err == nil {
 		return v
 	}
 	return def

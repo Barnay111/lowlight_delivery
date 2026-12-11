@@ -77,6 +77,9 @@ func (s *Service) price(ctx context.Context, q db.DBTX, r *store.Restaurant, ite
 	if r.FreeDeliveryThreshold != nil {
 		threshold = *r.FreeDeliveryThreshold
 	}
+	if d.FreeForAll {
+		threshold = decimal.Zero // the platform covers delivery; the courier still gets fullFee
+	}
 	two := decimal.NewFromInt(2)
 	var steps []PriceStep
 	if threshold.Sign() <= 0 {
@@ -95,7 +98,7 @@ func (s *Service) price(ctx context.Context, q db.DBTX, r *store.Restaurant, ite
 		}
 	}
 	small := decimal.Zero
-	if basket.LessThan(d.SmallOrderThreshold) {
+	if !d.FreeForAll && basket.LessThan(d.SmallOrderThreshold) {
 		small = d.SmallOrderFee
 	}
 	fee := steps[current].Fee
