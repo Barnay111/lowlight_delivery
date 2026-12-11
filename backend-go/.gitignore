@@ -1,0 +1,16 @@
+# Secrets and environment
+.env
+*.env.local
+
+# Build output
+/server
+/bin/
+
+# Uploaded files
+uploads/
+
+# OS and IDE files
+.DS_Store
+.idea/
+.vscode/
+*.log
