@@ -8,6 +8,7 @@ struct CheckoutScreen: View {
     @ObservedObject var locationManager = LocationManager.shared
     @ObservedObject var localizationManager = LocalizationManager.shared
     @StateObject private var apiClient = APIClient.shared
+    @ObservedObject var loyalty = LoyaltyManager.shared
     
     @ObservedObject var cardsManager = SavedCardsManager.shared
     @State private var showAddCard: Bool = false
@@ -32,7 +33,13 @@ struct CheckoutScreen: View {
                     localizedStepProgress
                     
                     // Delivery / Pickup switch
-                    OrderTypeToggle()
+                    OrderTypeToggle(restaurant: cartManager.activeRestaurant)
+                    if cartManager.activeRestaurant?.canDeliver == false {
+                        Text(tr("pickup_only_hint"))
+                            .font(.system(size: 13))
+                            .foregroundColor(AppColor.textSecondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     
                     // Delivery address or pickup point
                     if cartManager.orderType == .delivery {
@@ -44,6 +51,9 @@ struct CheckoutScreen: View {
                     // Payment Method Card (Screenshot 5)
                     paymentMethodCard
                     
+                    // Venue bonuses: spend / earn
+                    bonusCard
+
                     // Cost Breakdown Card (Screenshot 5)
                     costSummaryCard
                     
@@ -89,6 +99,11 @@ struct CheckoutScreen: View {
         }
         .sheet(isPresented: $showAddressPicker) {
             AddressPickerSheet()
+        }
+        .task { await loyalty.refresh() }
+        .onAppear {
+            // A pickup-only venue (no couriers of its own) cannot take a delivery order.
+            if cartManager.activeRestaurant?.canDeliver == false { cartManager.orderType = .pickup }
         }
         .task(id: deliveryQuoteKey) {
             if cartManager.orderType == .delivery { cartManager.refreshDeliveryQuote() }
@@ -323,12 +338,8 @@ struct CheckoutScreen: View {
             Text(tr("address_not_found_hint"))
                 .font(.system(size: 12))
                 .foregroundColor(AppColor.primary)
-        case .ready:
-            if DeliveryTariff.flatFee == nil {
-                Text(tr("delivery_tariff_hint"))
-                    .font(.system(size: 12))
-                    .foregroundColor(AppColor.textSecondary)
-            }
+        case .ready(let quote):
+            DeliveryQuoteDetails(quote: quote)
         case .loading, .none:
             Text(tr("calculating_fee"))
                 .font(.system(size: 12))
@@ -337,9 +348,62 @@ struct CheckoutScreen: View {
     }
     
     private var deliveryQuoteKey: String {
-        "\(cartManager.activeRestaurantId)|\(locationManager.selectedAddress)|\(cartManager.orderType.rawValue)"
+        "\(cartManager.activeRestaurantId)|\(locationManager.selectedAddress)|\(cartManager.orderType.rawValue)|\(Int(cartManager.subtotal))"
     }
     
+    // MARK: - Venue bonuses
+    /// Shown when the venue runs a program or the client still has bonuses there
+    @ViewBuilder
+    private var bonusCard: some View {
+        if let restaurant = cartManager.activeRestaurant {
+            let balance = loyalty.balance(for: restaurant.id)
+            let available = loyalty.maxRedeemable(restaurant: restaurant, itemsTotal: cartManager.subtotal)
+            if restaurant.loyalty != nil || balance > 0 {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "gift.fill")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(AppColor.primary)
+                            .frame(width: 38, height: 38)
+                            .background(AppColor.primary.opacity(0.12))
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(tr("bonus_title"))
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundColor(AppColor.textPrimary)
+                            Text("\(tr("bonus_balance")): \(formatTenge(balance))")
+                                .font(.system(size: 12))
+                                .foregroundColor(AppColor.textSecondary)
+                        }
+                        Spacer()
+                        Toggle("", isOn: $cartManager.useBonuses)
+                            .labelsHidden()
+                            .tint(AppColor.primary)
+                            .disabled(available <= 0)
+                    }
+                    if available > 0 {
+                        Text(String(format: tr("bonus_can_spend"), formatTenge(available)))
+                            .font(.system(size: 12))
+                            .foregroundColor(AppColor.textSecondary)
+                    } else if balance <= 0 {
+                        Text(tr("bonus_none_yet"))
+                            .font(.system(size: 12))
+                            .foregroundColor(AppColor.textSecondary)
+                    }
+                    if cartManager.bonusToEarn > 0 {
+                        Text(String(format: tr("bonus_will_earn"), formatTenge(cartManager.bonusToEarn)))
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(AppColor.discountGreen)
+                    }
+                }
+                .padding(16)
+                .background(AppColor.cardBackground)
+                .clipShape(RoundedRectangle(cornerRadius: AppMetrics.cardRadius))
+                .cardShadow()
+            }
+        }
+    }
+
     // MARK: - Cost Summary (Screenshot 5)
     private var costSummaryCard: some View {
         VStack(spacing: 12) {
@@ -368,9 +432,24 @@ struct CheckoutScreen: View {
                         DeliveryFeeValue(state: cartManager.deliveryQuoteState)
                     }
                     deliveryQuoteHint
+                    Label(tr("venue_courier_note"), systemImage: "bicycle")
+                        .font(.system(size: 12))
+                        .foregroundColor(AppColor.textSecondary)
                 }
             }
             
+            if cartManager.appliedSmallOrderFee > 0 {
+                HStack {
+                    Text(tr("small_order_fee"))
+                        .font(.system(size: 14))
+                        .foregroundColor(AppColor.textPrimary)
+                    Spacer()
+                    Text(formatTenge(cartManager.appliedSmallOrderFee))
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(AppColor.textPrimary)
+                }
+            }
+
             HStack {
                 Text(tr("discount"))
                     .font(.system(size: 14))
@@ -379,6 +458,18 @@ struct CheckoutScreen: View {
                 Text("-\(formatTenge(cartManager.discount))")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(AppColor.discountGreen)
+            }
+            
+            if cartManager.bonusToSpend > 0 {
+                HStack {
+                    Text(tr("bonus_paid_with"))
+                        .font(.system(size: 14))
+                        .foregroundColor(AppColor.discountGreen)
+                    Spacer()
+                    Text("-\(formatTenge(cartManager.bonusToSpend))")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(AppColor.discountGreen)
+                }
             }
             
             Divider()
@@ -390,7 +481,7 @@ struct CheckoutScreen: View {
                     .font(.system(size: 16, weight: .bold))
                     .foregroundColor(AppColor.textPrimary)
                 Spacer()
-                Text(formatTenge(cartManager.total))
+                Text(formatTenge(cartManager.totalToPay))
                     .font(.system(size: 18, weight: .bold))
                     .foregroundColor(AppColor.textPrimary)
             }
@@ -411,19 +502,24 @@ struct CheckoutScreen: View {
         let est = restaurant?.timeDisplay(for: type) ?? fallbackEst
         let orderedItems = cartManager.items
         let orderedRestaurantId = cartManager.activeRestaurantId
+        let itemsTotal = cartManager.subtotal
+        let bonusToSpend = cartManager.bonusToSpend
+        let bonusToEarn = cartManager.bonusToEarn
         Task {
             let order = try? await apiClient.placeOrder(
                 restaurantId: cartManager.activeRestaurantId,
                 restaurantName: cartManager.activeRestaurantName,
                 items: cartManager.items,
                 subtotal: cartManager.subtotal,
-                deliveryFee: cartManager.appliedDeliveryFee,
+                deliveryFee: cartManager.appliedDeliveryFee + cartManager.appliedSmallOrderFee,
                 discount: cartManager.discount,
-                total: cartManager.total,
+                total: cartManager.totalToPay,
                 orderType: type,
                 deliveryAddress: address,
                 estimatedTime: est,
-                paymentMethod: selectedPaymentMethod
+                paymentMethod: selectedPaymentMethod,
+                bonusToSpend: bonusToSpend,
+                bonusToEarn: bonusToEarn
             )
             
             await MainActor.run {
@@ -436,19 +532,28 @@ struct CheckoutScreen: View {
                         restaurantName: cartManager.activeRestaurantName,
                         itemsCount: cartManager.totalItemCount,
                         subtotal: cartManager.subtotal,
-                        deliveryFee: cartManager.appliedDeliveryFee,
+                        deliveryFee: cartManager.appliedDeliveryFee + cartManager.appliedSmallOrderFee,
                         discount: cartManager.discount,
-                        total: cartManager.total,
+                        total: cartManager.totalToPay,
                         address: address,
                         paymentMethod: paymentTitle,
                         orderType: type.rawValue,
                         status: "Confirmed",
                         createdAt: Date(),
-                        estimatedDeliveryTime: est
+                        estimatedDeliveryTime: est,
+                        bonusSpent: bonusToSpend,
+                        bonusToEarn: bonusToEarn,
+                        isOnServer: false
                     )
                 }
                 if let placed = self.confirmedOrder {
                     OrderHistoryManager.shared.add(placed, restaurantId: orderedRestaurantId, items: orderedItems)
+                    if placed.isOnServer == true {
+                        Task { await loyalty.refresh() }
+                    } else if let restaurant {
+                        loyalty.recordOfflineOrder(orderId: placed.id, restaurant: restaurant,
+                                                   itemsTotal: itemsTotal, bonusSpent: placed.bonusSpent ?? 0)
+                    }
                 }
             }
         }
@@ -520,12 +625,41 @@ struct OrderConfirmationView: View {
                             .font(.system(size: 13))
                             .lineLimit(1)
                     }
+                    if order.orderType == OrderType.delivery.rawValue {
+                        HStack {
+                            Text(tr("delivered_by"))
+                                .foregroundColor(AppColor.textSecondary)
+                            Spacer()
+                            Text(tr("venue_courier_short"))
+                                .fontWeight(.medium)
+                        }
+                    }
                     HStack {
                         Text(tr("payment_method"))
                             .foregroundColor(AppColor.textSecondary)
                         Spacer()
                         Text(order.paymentMethod)
                             .fontWeight(.medium)
+                    }
+                    if let spent = order.bonusSpent, spent > 0 {
+                        HStack {
+                            Text(tr("bonus_paid_with"))
+                                .foregroundColor(AppColor.textSecondary)
+                            Spacer()
+                            Text("-\(formatTenge(spent))")
+                                .fontWeight(.medium)
+                                .foregroundColor(AppColor.discountGreen)
+                        }
+                    }
+                    if let earn = order.bonusToEarn, earn > 0 {
+                        HStack {
+                            Text(tr("bonus_after_delivery"))
+                                .foregroundColor(AppColor.textSecondary)
+                            Spacer()
+                            Text("+\(formatTenge(earn))")
+                                .fontWeight(.medium)
+                                .foregroundColor(AppColor.discountGreen)
+                        }
                     }
                     Divider()
                     HStack {

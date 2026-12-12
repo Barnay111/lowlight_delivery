@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<!-- Local backend during development (http://localhost:8081); everything else stays HTTPS-only -->
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>DGISAPIKey</key>
 	<string>$(DGIS_API_KEY)</string>
 	<key>LegalBaseURL</key>

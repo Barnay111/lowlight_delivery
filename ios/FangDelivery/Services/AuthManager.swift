@@ -100,7 +100,8 @@ final class AuthManager: ObservableObject {
 
         switch await AuthAPI.post("google", ["idToken": result.idToken]) {
         case .ok(let s): finish(s, provider: .google, fallbackName: result.name); return nil
-        case .rejected: return "auth_err_server"
+        // 4xx = the server refused this Google token; only 5xx means the server itself failed
+        case .rejected(let status): return (400..<500).contains(status) ? "auth_google_failed" : "auth_err_server"
         case .offline:
             // Token came straight from Google; without the server keep a local session
             setUser(AppUser(id: "google-" + Self.shortHash(result.email ?? result.idToken),
@@ -163,12 +164,14 @@ final class AuthManager: ObservableObject {
         Keychain.delete("access_token")
         Keychain.delete("refresh_token")
         UserProfileManager.shared.update(.empty)
+        LoyaltyManager.shared.reset()
         user = nil
     }
 
     private func finish(_ s: AuthAPI.Session, provider: AppUser.Provider, fallbackName: String?) {
         Keychain.set(s.accessToken, for: "access_token")
         Keychain.set(s.refreshToken, for: "refresh_token")
+        Task { await LoyaltyManager.shared.refresh() }
         setUser(AppUser(id: s.user.id, name: s.user.fullName ?? fallbackName ?? s.user.email ?? "",
                         email: s.user.email, phone: nil, provider: provider))
     }

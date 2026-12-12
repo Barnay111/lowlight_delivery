@@ -722,3 +722,93 @@ struct HelpSupportScreen: View {
         .buttonStyle(.plain)
     }
 }
+
+// MARK: - My bonuses (one balance per venue)
+struct BonusesScreen: View {
+    @ObservedObject var loyalty = LoyaltyManager.shared
+    @ObservedObject var catalog = CatalogStore.shared
+    @ObservedObject var localizationManager = LocalizationManager.shared
+
+    private static let dateFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateStyle = .medium
+        f.timeStyle = .none
+        return f
+    }()
+
+    var body: some View {
+        let venues = loyalty.venues
+        ScrollView {
+            VStack(spacing: 12) {
+                Text(tr("bonus_explainer"))
+                    .font(.system(size: 13))
+                    .foregroundColor(AppColor.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(14)
+                    .card()
+
+                if venues.isEmpty {
+                    VStack(spacing: 12) {
+                        Image(systemName: "gift")
+                            .font(.system(size: 44))
+                            .foregroundColor(AppColor.textMuted)
+                        Text(tr("bonus_empty"))
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundColor(AppColor.textPrimary)
+                        Text(tr("bonus_empty_hint"))
+                            .font(.system(size: 13))
+                            .foregroundColor(AppColor.textSecondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding(32)
+                } else {
+                    ForEach(venues) { venueCard($0) }
+                }
+            }
+            .padding(AppMetrics.defaultPadding)
+        }
+        .subscreen(tr("my_bonuses"))
+        .task { await loyalty.refresh() }
+    }
+
+    private func venueCard(_ v: LoyaltyManager.VenueBalance) -> some View {
+        let restaurant = catalog.restaurant(id: v.venueKey)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                if let restaurant {
+                    FoodVisualView(type: restaurant.imageUrl, size: 44)
+                }
+                Text(v.name)
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundColor(AppColor.textPrimary)
+                    .lineLimit(1)
+                Spacer()
+                Text(formatTenge(v.balance))
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundColor(AppColor.primary)
+            }
+            if v.pending > 0 {
+                Text(String(format: tr("bonus_pending"), formatTenge(v.pending)))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(AppColor.discountGreen)
+            }
+            if let rules = restaurant?.loyalty {
+                Text(RestaurantDetailScreen.bonusRulesText(rules))
+                    .font(.system(size: 12))
+                    .foregroundColor(AppColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(tr("bonus_paused"))
+                    .font(.system(size: 12))
+                    .foregroundColor(AppColor.textSecondary)
+            }
+            if let date = v.expiresAt, v.balance > 0 {
+                Text(String(format: tr("bonus_expires"), Self.dateFormatter.string(from: date)))
+                    .font(.system(size: 12))
+                    .foregroundColor(AppColor.textMuted)
+            }
+        }
+        .padding(14)
+        .card()
+    }
+}

@@ -9,6 +9,7 @@ struct RestaurantDetailScreen: View {
     @ObservedObject var pricing = DeliveryPricingService.shared
     @ObservedObject var locationManager = LocationManager.shared
     @ObservedObject var localizationManager = LocalizationManager.shared
+    @ObservedObject var loyalty = LoyaltyManager.shared
     
     @State private var selectedTabIndex: Int = 0
     @State private var activeCategoryId: String? = nil
@@ -30,6 +31,7 @@ struct RestaurantDetailScreen: View {
     @State private var showAddedToast: Bool = false
     @State private var lastAddedItemName: String = ""
     @State private var openedItem: FoodMenuItem? = nil
+    @State private var showBonusSheet = false
     @State private var isSearchingMenu = false
     @State private var menuQuery = ""
     @FocusState private var menuSearchFocused: Bool
@@ -93,6 +95,12 @@ struct RestaurantDetailScreen: View {
         .overlay(
             toastOverlay
         )
+        .venueSwitchAlert(fromSheet: false)
+        .sheet(isPresented: $showBonusSheet) {
+            BonusProgramSheet(restaurant: restaurant)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
         .sheet(item: $openedItem) { item in
             DishDetailSheet(item: item, restaurant: restaurant) { added, qty in
                 lastAddedItemName = qty > 1 ? "\(added.name) × \(qty)" : added.name
@@ -145,58 +153,32 @@ struct RestaurantDetailScreen: View {
         .ignoresSafeArea(edges: .top)
     }
     
-    // MARK: - Hero: cover photo with a curved bottom + logo tile
-    private let heroHeight: CGFloat = 250
+    // MARK: - Hero: full-bleed cover photo; the content card overlaps it
+    private let heroHeight: CGFloat = 300
+    private let cardOverlap: CGFloat = 28
 
     private var coverImageName: String {
-        UIImage(named: restaurant.bannerUrl) != nil ? restaurant.bannerUrl
-            : (restaurant.menuItems.first(where: { UIImage(named: $0.imageUrl) != nil })?.imageUrl ?? "")
+        CatalogImage.exists(restaurant.bannerUrl) ? restaurant.bannerUrl
+            : (restaurant.menuItems.first(where: { CatalogImage.exists($0.imageUrl) })?.imageUrl ?? "")
     }
 
     private var heroBanner: some View {
-        ZStack(alignment: .bottomLeading) {
-            // The image lives in an overlay so its natural (wider-than-screen) size from
-            // .scaledToFill() can't widen the page: the frame is set by the screen, not the photo.
-            Color.clear
-                .frame(maxWidth: .infinity)
-                .frame(height: heroHeight)
-                .overlay {
-                    if UIImage(named: coverImageName) != nil {
-                        Image(coverImageName)
-                            .resizable()
-                            .scaledToFill()
-                    } else {
-                        AppColor.bannerGradient
-                    }
+        // The image lives in an overlay so its natural (wider-than-screen) size from
+        // .scaledToFill() can't widen the page: the frame is set by the screen, not the photo.
+        Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: heroHeight)
+            .overlay {
+                if CatalogImage.exists(coverImageName) {
+                    CatalogImage(source: coverImageName)
+                } else {
+                    AppColor.bannerGradient
                 }
-                .clipped()
+            }
+            .clipped()
             .overlay(
                 LinearGradient(colors: [Color.black.opacity(0.35), Color.clear], startPoint: .top, endPoint: .center)
             )
-            .clipShape(CurvedBottomShape(curve: 22))
-
-            // Logo tile overlapping the cover
-            ZStack {
-                RoundedRectangle(cornerRadius: 20)
-                    .fill(Color.white)
-                if UIImage(named: restaurant.imageUrl) != nil {
-                    Image(restaurant.imageUrl)
-                        .resizable()
-                        .scaledToFit()
-                        .padding(10)
-                } else {
-                    Image(systemName: "fork.knife")
-                        .font(.system(size: 30))
-                        .foregroundColor(AppColor.primary)
-                }
-            }
-            .frame(width: 84, height: 84)
-            .clipShape(RoundedRectangle(cornerRadius: 20))
-            .shadow(color: Color.black.opacity(0.15), radius: 8, x: 0, y: 4)
-            .padding(.leading, 20)
-            .offset(y: 34)
-        }
-        .padding(.bottom, 34)
     }
 
     // MARK: - Top Floating Buttons (back · search · favorite · share)
@@ -252,147 +234,98 @@ struct RestaurantDetailScreen: View {
         pricing.state(restaurantId: restaurant.id, address: locationManager.selectedAddress)
     }
     
-    // MARK: - Content Card
+    // MARK: - Content Card (rounded sheet over the cover, centered header)
     private var contentCard: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            // Restaurant title
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .center) {
-                    Text(restaurant.name)
-                        .font(.system(size: 30, weight: .heavy))
-                        .foregroundColor(AppColor.textPrimary)
-                        .lineLimit(2)
-                    Spacer()
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.2)) { selectedTabIndex = 2 }
-                    } label: {
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundColor(AppColor.textPrimary)
-                            .frame(width: 40, height: 40)
-                            .background(AppColor.searchBarBg)
-                            .clipShape(Circle())
-                    }
-                }
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(spacing: 8) {
+                Text(restaurant.name)
+                    .font(.system(size: 21, weight: .semibold))
+                    .foregroundColor(AppColor.textPrimary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
 
-                // Delivery / Pickup as two outlined boxes
-                HStack(spacing: 12) {
-                    ForEach(OrderType.allCases) { type in
-                        let isOn = cartManager.orderType == type
-                        Button {
-                            withAnimation(.easeInOut(duration: 0.15)) { cartManager.orderType = type }
-                        } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: type.iconName)
-                                    .font(.system(size: 17, weight: .semibold))
-                                Text(type.title)
-                                    .font(.system(size: 16, weight: .semibold))
-                                Spacer(minLength: 0)
-                            }
-                            .foregroundColor(isOn ? AppColor.textPrimary : AppColor.textSecondary)
-                            .padding(.horizontal, 16)
-                            .frame(height: 54)
-                            .background(isOn ? AppColor.primaryLight : Color.white)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 14)
-                                    .stroke(isOn ? AppColor.primary : AppColor.divider, lineWidth: isOn ? 2 : 1.5)
-                            )
-                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                // ★ 4.6 (5.1k)   🛵 35 - 40 мин
+                HStack(spacing: 18) {
+                    if restaurant.reviewsCount > 0 {
+                        HStack(spacing: 5) {
+                            Image(systemName: "star.fill")
+                                .foregroundColor(AppColor.ratingGold)
+                            Text("\(restaurant.formattedRating)  (\(restaurant.formattedReviewsCount))")
                         }
-                        .buttonStyle(.plain)
+                    }
+                    HStack(spacing: 5) {
+                        Image(systemName: cartManager.orderType.iconName)
+                            .foregroundColor(AppColor.primary)
+                        Text(restaurant.timeDisplay(for: cartManager.orderType))
                     }
                 }
+                .font(.system(size: 14))
+                .foregroundColor(AppColor.textSecondary)
 
-                // Rating · time · delivery fee
-                HStack(alignment: .top, spacing: 0) {
-                    infoStat(icon: "hand.thumbsup.fill", tint: Color(hex: "#10B981"), title: "\(Int((restaurant.rating / 5 * 100).rounded()))% (\(restaurant.formattedReviewsCount))") {
-                        Button {
-                            withAnimation(.easeInOut(duration: 0.2)) { selectedTabIndex = 1 }
-                        } label: {
-                            Text(tr("reviews_link"))
-                                .font(.system(size: 14, weight: .bold))
-                                .underline()
-                                .foregroundColor(AppColor.primary)
-                        }
-                    }
-                    infoStat(icon: "clock.fill", tint: AppColor.ratingGold, title: restaurant.timeDisplay(for: cartManager.orderType)) {
-                        Text(cartManager.orderType == .delivery ? tr("delivery_time_label") : tr("ready_in"))
-                            .font(.system(size: 13))
-                            .foregroundColor(AppColor.textSecondary)
-                    }
-                    if cartManager.orderType == .delivery {
-                        infoStat(icon: "bicycle", tint: AppColor.primary, title: nil) {
-                            VStack(spacing: 2) {
-                                DeliveryFeeValue(state: restaurantQuoteState, font: .system(size: 14, weight: .semibold))
-                                if case .ready(let quote) = restaurantQuoteState, let distance = quote.distanceDisplay {
-                                    Text(distance)
-                                        .font(.system(size: 12))
-                                        .foregroundColor(AppColor.textSecondary)
-                                }
-                            }
-                        }
-                    } else {
-                        infoStat(icon: "mappin.and.ellipse", tint: AppColor.primary, title: nil) {
-                            Text(restaurant.address)
-                                .font(.system(size: 12, weight: .medium))
-                                .foregroundColor(AppColor.textSecondary)
-                                .multilineTextAlignment(.center)
-                                .lineLimit(2)
-                        }
-                    }
-                }
-                .task(id: locationManager.selectedAddress + cartManager.orderType.rawValue) {
-                    if cartManager.orderType == .delivery {
-                        pricing.requestQuote(restaurantId: restaurant.id, address: locationManager.selectedAddress)
-                    }
-                }
+                Text(restaurant.cuisineAndPriceDisplay)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundColor(AppColor.textPrimary)
+                    .lineLimit(1)
 
-                // Open / closed status
-                HStack(spacing: 8) {
-                    Text(restaurant.isOpen ? tr("now_open_badge") : tr("closed_badge"))
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(restaurant.isOpen ? AppColor.discountGreen : Color(hex: "#8B6914"))
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                    Text("· " + restaurant.cuisineAndPriceDisplay)
-                        .font(.system(size: 15))
+                if !restaurant.isOpen {
+                    Text(tr("closed_badge"))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(Color(hex: "#B45309"))
+                } else if cartManager.orderType == .delivery && !restaurant.canDeliver {
+                    Text(tr("pickup_only_hint"))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(Color(hex: "#B45309"))
+                        .multilineTextAlignment(.center)
+                } else if cartManager.orderType == .delivery {
+                    HStack(spacing: 4) {
+                        Text(tr("delivery_fee") + ":")
+                        DeliveryFeeValue(state: restaurantQuoteState, font: .system(size: 14, weight: .medium))
+                    }
+                    .font(.system(size: 14))
+                    .foregroundColor(AppColor.textSecondary)
+                    Label(tr("venue_courier_note"), systemImage: "bicycle")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(AppColor.textSecondary)
+                } else {
+                    Text(restaurant.address)
+                        .font(.system(size: 14))
                         .foregroundColor(AppColor.textSecondary)
                         .lineLimit(1)
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 14)
-            
-            // Segment Tabs (Menu, Reviews, Info)
-            VStack(spacing: 0) {
-                HStack(spacing: 40) {
-                    ForEach(detailTabs, id: \.id) { tab in
-                        Button(action: {
-                            withAnimation(.easeInOut(duration: 0.2)) {
-                                selectedTabIndex = tab.id
-                            }
-                        }) {
-                            VStack(spacing: 8) {
-                                Text(tr(tab.titleKey))
-                                    .font(.system(size: 15, weight: selectedTabIndex == tab.id ? .bold : .medium))
-                                    .foregroundColor(selectedTabIndex == tab.id ? AppColor.primary : AppColor.textSecondary)
-                                
-                                Rectangle()
-                                    .fill(selectedTabIndex == tab.id ? AppColor.primary : Color.clear)
-                                    .frame(height: 2.5)
-                                    .cornerRadius(1.5)
-                            }
-                        }
-                    }
-                    Spacer()
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 24)
+            .padding(.top, 22)
+            .task(id: locationManager.selectedAddress + cartManager.orderType.rawValue) {
+                if cartManager.orderType == .delivery && restaurant.canDeliver {
+                    pricing.requestQuote(restaurantId: restaurant.id, address: locationManager.selectedAddress)
                 }
-                .padding(.horizontal, 20)
-                
-                Divider()
-                    .background(AppColor.divider)
             }
+            
+            // Venue bonus program card
+            bonusCard
+                .padding(.horizontal, 20)
+
+            // Segment Tabs (Menu, Reviews, Info), evenly spread
+            HStack(spacing: 0) {
+                ForEach(detailTabs, id: \.id) { tab in
+                    Button(action: {
+                        withAnimation(.easeInOut(duration: 0.2)) { selectedTabIndex = tab.id }
+                    }) {
+                        VStack(spacing: 8) {
+                            Text(tr(tab.titleKey))
+                                .font(.system(size: 15, weight: selectedTabIndex == tab.id ? .semibold : .medium))
+                                .foregroundColor(selectedTabIndex == tab.id ? AppColor.primary : AppColor.textPrimary)
+                            Capsule()
+                                .fill(selectedTabIndex == tab.id ? AppColor.primary : Color.clear)
+                                .frame(width: 64, height: 2.5)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 12)
             
             // Tab Content
             if selectedTabIndex == 0 {
@@ -404,36 +337,27 @@ struct RestaurantDetailScreen: View {
             }
         }
         .background(AppColor.cardBackground)
+        .clipShape(UnevenRoundedRectangle(topLeadingRadius: cardOverlap, topTrailingRadius: cardOverlap))
+        .padding(.top, -cardOverlap)
     }
 
-    private func infoStat<Footer: View>(icon: String, tint: Color, title: String?, @ViewBuilder footer: () -> Footer) -> some View {
-        VStack(spacing: 6) {
-            Image(systemName: icon)
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundColor(tint)
-                .frame(width: 46, height: 46)
-                .background(tint.opacity(0.14))
-                .clipShape(Circle())
-            if let title {
-                Text(title)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(AppColor.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            footer()
-        }
-        .frame(maxWidth: .infinity)
-    }
-    
     // MARK: - Menu Sections (grouped by category)
     private var menuSections: [(id: String, title: String, items: [FoodMenuItem])] {
         let q = menuQuery.trimmingCharacters(in: .whitespaces)
-        return MockData.categories.compactMap { cat in
-            let items = restaurant.menuItems.filter {
-                $0.categoryId == cat.id && (q.isEmpty || $0.name.localizedCaseInsensitiveContains(q) || $0.description.localizedCaseInsensitiveContains(q))
-            }
-            return items.isEmpty ? nil : (cat.id, cat.name, items)
+        let matches: (FoodMenuItem) -> Bool = {
+            q.isEmpty || $0.name.localizedCaseInsensitiveContains(q) || $0.description.localizedCaseInsensitiveContains(q)
+        }
+        // Sections come from the backend (the venue's own menu categories), in the venue's order
+        var order: [String] = []
+        var grouped: [String: [FoodMenuItem]] = [:]
+        for item in restaurant.menuItems where matches(item) {
+            let key = item.sectionRu ?? "—"
+            if grouped[key] == nil { order.append(key) }
+            grouped[key, default: []].append(item)
+        }
+        return order.map { key in
+            let items = grouped[key]!
+            return ("sec_" + key, items.first?.section ?? tr("all_category"), items)
         }
     }
     
@@ -500,46 +424,98 @@ struct RestaurantDetailScreen: View {
         }
     }
     
-    // MARK: - Recommendations (popular dishes carousel)
-    private var recommendedItems: [FoodMenuItem] {
-        let popular = restaurant.menuItems.filter(\.isPopular)
-        let list = popular.count >= 3 ? popular : restaurant.menuItems.sorted { $0.rating > $1.rating }
-        return Array(list.prefix(10))
-    }
-
     private func addFromCard(_ item: FoodMenuItem) {
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
-            cartManager.addItem(item, restaurant: restaurant)
-            lastAddedItemName = item.name
-            showAddedToast = true
-        }
-    }
-
-    private func dishCard(_ item: FoodMenuItem) -> some View {
-        DishCard(
-            item: item,
-            inCartCount: cartManager.countFor(menuItemId: item.id),
-            onOpen: { openedItem = item },
-            onAdd: { addFromCard(item) }
-        )
-    }
-
-    private var recommendationsBlock: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(tr("recommended_for_you"))
-                .font(.system(size: 24, weight: .heavy))
-                .foregroundColor(AppColor.textPrimary)
-                .padding(.horizontal, 20)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 14) {
-                    ForEach(recommendedItems) { item in
-                        dishCard(item).frame(width: 150)
-                    }
-                }
-                .padding(.horizontal, 20)
+        let showToast = {
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                lastAddedItemName = item.name
+                showAddedToast = true
             }
         }
-        .padding(.top, 8)
+        // Another venue's dishes in the cart → the client is asked first, toast only once added
+        if cartManager.addItem(item, restaurant: restaurant, onAdded: showToast) { showToast() }
+    }
+
+    /// Menu row: photo · name / price / rating · round orange "+", or "− N +" once in the cart
+    private func dishRow(_ item: FoodMenuItem) -> some View {
+        let inCart = cartManager.countFor(menuItemId: item.id)
+        return HStack(spacing: 16) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 14).fill(AppColor.searchBarBg)
+                if CatalogImage.exists(item.imageUrl) {
+                    CatalogImage(source: item.imageUrl)
+                } else {
+                    Image(systemName: "fork.knife")
+                        .font(.system(size: 24))
+                        .foregroundColor(AppColor.textMuted)
+                }
+            }
+            .frame(width: 104, height: 104)
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text(item.name)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundColor(AppColor.textPrimary)
+                    .lineLimit(2)
+                HStack(spacing: 6) {
+                    Text(item.formattedPrice)
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(AppColor.textPrimary)
+                    if let old = item.formattedOriginalPrice {
+                        Text(old)
+                            .font(.system(size: 12))
+                            .strikethrough()
+                            .foregroundColor(AppColor.textMuted)
+                    }
+                }
+                if !item.isNew {
+                    HStack(spacing: 4) {
+                        Image(systemName: "star.fill")
+                            .font(.system(size: 12))
+                            .foregroundColor(AppColor.ratingGold)
+                        Text(String(format: "%.1f", item.rating))
+                            .font(.system(size: 13))
+                            .foregroundColor(AppColor.textSecondary)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if inCart > 0 {
+                // "−  2  +" like in the cart
+                HStack(spacing: 14) {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.15)) { cartManager.decrementLast(menuItemId: item.id) }
+                    } label: {
+                        Image(systemName: "minus")
+                            .font(.system(size: 15, weight: .medium))
+                            .frame(width: 24, height: 24)
+                    }
+                    Text("\(inCart)")
+                        .font(.system(size: 15))
+                        .frame(minWidth: 14)
+                    Button { cartManager.addItem(item, restaurant: restaurant) } label: {
+                        Image(systemName: "plus")
+                            .font(.system(size: 15, weight: .medium))
+                            .frame(width: 24, height: 24)
+                    }
+                }
+                .foregroundColor(AppColor.textPrimary)
+                .buttonStyle(.plain)
+            } else {
+                Button { addFromCard(item) } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundColor(.white)
+                        .frame(width: 38, height: 38)
+                        .background(AppColor.primary)
+                        .clipShape(Circle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { openedItem = item }
     }
 
     private var menuSearchField: some View {
@@ -576,9 +552,6 @@ struct RestaurantDetailScreen: View {
 
             if isSearchingMenu {
                 menuSearchField
-            } else if !recommendedItems.isEmpty {
-                recommendationsBlock
-                    .padding(.bottom, 12)
             }
 
             categoryChipsRow
@@ -607,17 +580,13 @@ struct RestaurantDetailScreen: View {
                         .id("section_\(section.id)")
                     
                     Text(section.title)
-                        .font(.system(size: 22, weight: .heavy))
+                        .font(.system(size: 19, weight: .bold))
                         .foregroundColor(AppColor.textPrimary)
                         .padding(.horizontal, 20)
                     
-                    LazyVGrid(
-                        columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)],
-                        alignment: .leading,
-                        spacing: 20
-                    ) {
+                    LazyVStack(spacing: 16) {
                         ForEach(section.items) { item in
-                            dishCard(item)
+                            dishRow(item)
                         }
                     }
                     .padding(.horizontal, 20)
@@ -669,116 +638,116 @@ struct RestaurantDetailScreen: View {
         .padding(.horizontal, 20)
     }
     
-    // MARK: - Info Tab (Enriched Cards)
+    // MARK: - Info Tab (real data from the backend; empty fields are hidden)
     private var infoSection: some View {
-        VStack(spacing: 14) {
-            // 1. Address Card
-            infoCard(
-                iconName: "mappin.and.ellipse",
-                iconColor: AppColor.primary,
-                categoryTitle: tr("restaurant_address_title"),
-                mainText: restaurant.address,
-                subText: tr("restaurant_address_subtitle"),
-                actionIcon: "arrow.up.right.circle.fill",
-                badgeText: "3.2 км"
-            )
-            
-            // 2. Working Hours Card
-            infoCard(
-                iconName: "clock.fill",
-                iconColor: Color(hex: "#00BA88"),
-                categoryTitle: tr("working_hours_title"),
-                mainText: localizationManager.currentLanguage == .kk ? "Күн сайын: 10:00 – 23:30" : "Ежедневно: 10:00 – 23:30",
-                subText: tr("working_hours_subtitle"),
-                actionIcon: nil,
-                badgeText: tr("now_open_badge")
-            )
-            
-            // 3. Contacts & Phone Card
-            infoCard(
-                iconName: "phone.fill",
-                iconColor: Color(hex: "#2F80ED"),
-                categoryTitle: tr("contacts_title"),
-                mainText: "+7 (727) 355-12-12",
-                subText: tr("contacts_subtitle"),
-                actionIcon: "phone.circle.fill",
-                badgeText: tr("support_badge")
-            )
+        VStack(spacing: 12) {
+            if !restaurant.address.isEmpty {
+                infoCard(icon: "mappin.and.ellipse", color: AppColor.primary,
+                         title: tr("restaurant_address_title"), text: restaurant.address,
+                         actionIcon: "arrow.up.right.circle.fill") {
+                    let q = "\(restaurant.address), \(restaurant.city)"
+                        .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+                    if let url = URL(string: "https://2gis.kz/search/\(q)") { UIApplication.shared.open(url) }
+                }
+            }
+            if let hours = restaurant.workingHoursDisplay {
+                infoCard(icon: "clock.fill", color: Color(hex: "#00BA88"),
+                         title: tr("working_hours_title"), text: hours)
+            }
+            if let rules = restaurant.loyalty {
+                infoCard(icon: "gift.fill", color: AppColor.primary,
+                         title: tr("bonus_title"), text: Self.bonusRulesText(rules))
+            }
+            if let phone = restaurant.phone, !phone.isEmpty {
+                infoCard(icon: "phone.fill", color: Color(hex: "#2F80ED"),
+                         title: tr("contacts_title"), text: phone,
+                         actionIcon: "phone.circle.fill") {
+                    let digits = phone.filter { $0.isNumber || $0 == "+" }
+                    if let url = URL(string: "tel:\(digits)") { UIApplication.shared.open(url) }
+                }
+            }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 8)
     }
     
-    private func infoCard(
-        iconName: String,
-        iconColor: Color,
-        categoryTitle: String,
-        mainText: String,
-        subText: String,
-        actionIcon: String? = nil,
-        badgeText: String? = nil
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 14) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 14)
-                        .fill(iconColor.opacity(0.12))
-                        .frame(width: 46, height: 46)
-                    
-                    Image(systemName: iconName)
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundColor(iconColor)
-                }
-                
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(categoryTitle)
+    /// What the client gets here, visible at once: own bonuses, cashback rate, dish discounts
+    @ViewBuilder
+    private var bonusCard: some View {
+        let balance = loyalty.balance(for: restaurant.id)
+        let discount = restaurant.maxDiscountPercent
+        if restaurant.loyalty != nil || balance > 0 || discount != nil {
+            Button { showBonusSheet = true } label: {
+                VStack(spacing: 10) {
+                    HStack(spacing: 8) {
+                        if restaurant.loyalty != nil || balance > 0 {
+                            PerkTile(icon: "gift.fill", color: AppColor.primary,
+                                     value: formatTenge(balance), label: tr("perk_my_bonuses"), highlighted: true)
+                        }
+                        if let rules = restaurant.loyalty, rules.accrualPercent > 0 {
+                            PerkTile(icon: "arrow.uturn.backward.circle.fill", color: AppColor.discountGreen,
+                                     value: Self.percent(rules.accrualPercent), label: tr("perk_cashback"))
+                        }
+                        if let discount {
+                            PerkTile(icon: "percent", color: Color(hex: "#E53935"),
+                                     value: "−\(discount)%", label: tr("perk_discounts"))
+                        }
+                    }
+                    if let rules = restaurant.loyalty {
+                        HStack(spacing: 4) {
+                            Text(String(format: tr("perk_pay_hint"), Self.percent(rules.maxRedeemPercent)))
+                            Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
+                        }
                         .font(.system(size: 12, weight: .medium))
                         .foregroundColor(AppColor.textSecondary)
-                    
-                    Text(mainText)
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundColor(AppColor.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                
-                Spacer()
-                
-                if let badge = badgeText {
-                    Text(badge)
-                        .font(.system(size: 11, weight: .semibold))
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4)
-                        .background(iconColor.opacity(0.12))
-                        .foregroundColor(iconColor)
-                        .clipShape(Capsule())
+                    }
                 }
             }
-            
-            Divider()
-                .opacity(0.6)
-            
-            HStack(spacing: 8) {
-                Text(subText)
-                    .font(.system(size: 13))
+            .buttonStyle(.plain)
+        }
+    }
+
+    static func percent(_ value: Double) -> String {
+        value.rounded() == value ? "\(Int(value))%" : String(format: "%.1f%%", value)
+    }
+
+    static func bonusRulesText(_ rules: VenueLoyalty) -> String {
+        String(format: tr("bonus_rules"), percent(rules.accrualPercent), percent(rules.maxRedeemPercent),
+               rules.inactivityExpiryDays)
+    }
+
+    private func infoCard(icon: String, color: Color, title: String, text: String,
+                          actionIcon: String? = nil, action: (() -> Void)? = nil) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: icon)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundColor(color)
+                .frame(width: 44, height: 44)
+                .background(color.opacity(0.12))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(AppColor.textSecondary)
-                    .lineLimit(2)
-                
-                Spacer()
-                
-                if let action = actionIcon {
-                    Image(systemName: action)
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundColor(iconColor)
+                Text(text)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(AppColor.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            if let actionIcon, let action {
+                Button(action: action) {
+                    Image(systemName: actionIcon)
+                        .font(.system(size: 24))
+                        .foregroundColor(color)
                 }
+                .buttonStyle(.plain)
             }
         }
-        .padding(16)
+        .padding(14)
         .background(Color(hex: "#F9FAFB"))
-        .clipShape(RoundedRectangle(cornerRadius: 18))
-        .overlay(
-            RoundedRectangle(cornerRadius: 18)
-                .stroke(Color.black.opacity(0.05), lineWidth: 1)
-        )
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.black.opacity(0.05), lineWidth: 1))
     }
     
     // MARK: - Toast
@@ -811,21 +780,6 @@ struct RestaurantDetailScreen: View {
     }
 }
 
-// MARK: - Cover shape with a soft curved bottom edge
-private struct CurvedBottomShape: Shape {
-    var curve: CGFloat
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        p.move(to: .zero)
-        p.addLine(to: CGPoint(x: rect.maxX, y: 0))
-        p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - curve))
-        p.addQuadCurve(to: CGPoint(x: 0, y: rect.maxY - curve),
-                       control: CGPoint(x: rect.midX, y: rect.maxY + curve))
-        p.closeSubpath()
-        return p
-    }
-}
-
 // MARK: - Scroll tracking preference keys
 private struct InlineChipsMinYKey: PreferenceKey {
     static var defaultValue: CGFloat = .greatestFiniteMagnitude
@@ -838,5 +792,107 @@ private struct MenuSectionOffsetsKey: PreferenceKey {
     static var defaultValue: [String: CGFloat] = [:]
     static func reduce(value: inout [String: CGFloat], nextValue: () -> [String: CGFloat]) {
         value.merge(nextValue(), uniquingKeysWith: { $1 })
+    }
+}
+
+// MARK: - Bonus program sheet ("how it works")
+struct BonusProgramSheet: View {
+    let restaurant: Restaurant
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject var loyalty = LoyaltyManager.shared
+    @ObservedObject var localizationManager = LocalizationManager.shared
+
+    var body: some View {
+        let balance = loyalty.balance(for: restaurant.id)
+        let pending = loyalty.pending(for: restaurant.id)
+        ScrollView {
+            VStack(spacing: 20) {
+                // Header
+                VStack(spacing: 10) {
+                    Image(systemName: "gift.fill")
+                        .font(.system(size: 30, weight: .semibold))
+                        .foregroundColor(.white)
+                        .frame(width: 68, height: 68)
+                        .background(LinearGradient(colors: [AppColor.primary, Color(hex: "#FF8A3D")],
+                                                   startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .clipShape(RoundedRectangle(cornerRadius: 20))
+                        .shadow(color: AppColor.primary.opacity(0.3), radius: 10, x: 0, y: 5)
+                    Text(tr("bonus_sheet_title"))
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundColor(AppColor.textPrimary)
+                    Text(restaurant.name)
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(AppColor.textSecondary)
+                }
+                .padding(.top, 24)
+
+                // Balance
+                VStack(spacing: 4) {
+                    Text(tr("bonus_balance"))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(AppColor.textSecondary)
+                    Text(formatTenge(balance))
+                        .font(.system(size: 32, weight: .heavy))
+                        .foregroundColor(AppColor.primary)
+                    if pending > 0 {
+                        Text(String(format: tr("bonus_pending"), formatTenge(pending)))
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(AppColor.discountGreen)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 16)
+                .background(AppColor.primaryLight)
+                .clipShape(RoundedRectangle(cornerRadius: 18))
+
+                // How it works
+                if let rules = restaurant.loyalty {
+                    VStack(alignment: .leading, spacing: 16) {
+                        step("bag.fill", String(format: tr("bonus_step_earn"), RestaurantDetailScreen.percent(rules.accrualPercent)))
+                        step("creditcard.fill", String(format: tr("bonus_step_spend"), RestaurantDetailScreen.percent(rules.maxRedeemPercent)))
+                        step("clock.fill", String(format: tr("bonus_step_expire"), rules.inactivityExpiryDays))
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    Text(tr("bonus_paused"))
+                        .font(.system(size: 14))
+                        .foregroundColor(AppColor.textSecondary)
+                        .multilineTextAlignment(.center)
+                }
+
+                Text(tr("bonus_rate"))
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(AppColor.textSecondary)
+
+                Button { dismiss() } label: {
+                    Text(tr("bonus_got_it"))
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 15)
+                        .background(AppColor.primary)
+                        .clipShape(Capsule())
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 24)
+        }
+        .background(AppColor.cardBackground)
+    }
+
+    private func step(_ icon: String, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: icon)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(AppColor.primary)
+                .frame(width: 38, height: 38)
+                .background(AppColor.primaryLight)
+                .clipShape(Circle())
+            Text(text)
+                .font(.system(size: 14))
+                .foregroundColor(AppColor.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 9)
+        }
     }
 }

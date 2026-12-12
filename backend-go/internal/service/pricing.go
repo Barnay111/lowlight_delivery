@@ -66,9 +66,12 @@ func (s *Service) price(ctx context.Context, q db.DBTX, r *store.Restaurant, ite
 	}
 	extraKm := decimal.NewFromFloat(math.Max(0, km-d.IncludedKm))
 	distanceFee := roundUp(d.BaseFare.Add(d.PricePerKm.Mul(extraKm)))
-	surge, err := s.surgeMultiplier(ctx, q)
-	if err != nil {
-		return nil, err
+	surge := decimal.NewFromInt(1) // no platform couriers, so no courier shortage to price in
+	if !d.VenueCouriersOnly {
+		var err error
+		if surge, err = s.surgeMultiplier(ctx, q); err != nil {
+			return nil, err
+		}
 	}
 	fullFee := roundUp(distanceFee.Mul(surge))
 

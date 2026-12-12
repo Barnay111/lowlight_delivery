@@ -3,36 +3,23 @@ import SwiftUI
 import CoreLocation
 import MapKit
 
-// MARK: - Tariff (taxi-style: pickup fare + price per km)
-enum DeliveryTariff {
-    /// Temporary flat price for every delivery. Set to `nil` to switch back
-    /// to the taxi-style distance calculation below.
-    static let flatFee: Double? = 600
-    
-    /// Fare for the first `includedKm` kilometers
-    static let baseFare: Double = 400
-    /// Kilometers already covered by the base fare
-    static let includedKm: Double = 2
-    /// Price for every kilometer after `includedKm`
-    static let pricePerKm: Double = 100
-    /// Final price is rounded up to this step
-    static let roundingStep: Double = 10
-    /// Addresses farther than this (by road) are outside the delivery zone
-    static let maxDistanceKm: Double = 25
-
-    static func fee(forDistanceKm km: Double) -> Double {
-        let raw = baseFare + max(0, km - includedKm) * pricePerKm
-        return (raw / roundingStep).rounded(.up) * roundingStep
-    }
-}
-
-// MARK: - Quote
+// MARK: - Quote (priced by the server: POST /api/v1/delivery/quote)
+/// Delivery price for the current basket, aggregator style: distance tariff, cheaper for a bigger
+/// basket (free from the venue's threshold), a small-basket surcharge and a high-demand multiplier.
+/// The server prices the order the same way when it is placed.
 struct DeliveryQuote: Equatable {
     let distanceKm: Double?
+    let distanceEstimated: Bool
     let fee: Double
+    var smallOrderFee: Double = 0
+    var smallOrderThreshold: Double = 0
+    var surge: Bool = false
+    /// Add this much to the basket to get the next, cheaper delivery step
+    var addForNextStep: Double? = nil
+    var nextStepFee: Double? = nil
 
     var distanceDisplay: String? {
-        guard let distanceKm else { return nil }
+        guard let distanceKm, !distanceEstimated else { return nil }
         let value = String(format: "%.1f", distanceKm)
             .replacingOccurrences(of: ".", with: LocalizationManager.shared.currentLanguage == .en ? "." : ",")
         return LocalizationManager.shared.currentLanguage == .en ? "\(value) km" : "\(value) км"
@@ -49,57 +36,22 @@ enum DeliveryQuoteState: Equatable {
         if case .ready(let quote) = self { return quote.fee }
         return nil
     }
-}
 
-// MARK: - Restaurant coordinates (geocoded from MockData addresses)
-enum RestaurantLocations {
-    static let coordinates: [String: CLLocationCoordinate2D] = [
-        "rest_bk": .init(latitude: 43.261638, longitude: 76.954548),
-        "rest_pizzahut": .init(latitude: 43.238545, longitude: 76.892267),
-        "rest_dominos": .init(latitude: 43.254405, longitude: 76.887582),
-        "rest_mcd": .init(latitude: 43.228651, longitude: 76.956928),
-        "rest_kfc": .init(latitude: 43.251448, longitude: 76.945328),
-        "rest_subway": .init(latitude: 43.260450, longitude: 76.952047),
-        "rest_starbucks": .init(latitude: 43.244829, longitude: 76.933968),
-        "rest_wendys": .init(latitude: 43.248534, longitude: 76.947551),
-        "rest_tacobell": .init(latitude: 43.255012, longitude: 76.947066),
-        "rest_papajohns": .init(latitude: 43.249663, longitude: 76.944656),
-        "rest_shakeshack": .init(latitude: 43.250876, longitude: 76.940207),
-        "rest_fiveguys": .init(latitude: 43.262419, longitude: 76.951012),
-        "rest_chipotle": .init(latitude: 43.226669, longitude: 76.917869),
-        "rest_dunkin": .init(latitude: 43.270773, longitude: 76.950826),
-        "rest_krispykreme": .init(latitude: 43.248439, longitude: 76.926402),
-        "rest_cinnabon": .init(latitude: 43.253288, longitude: 76.957318),
-        "rest_baskin": .init(latitude: 43.244829, longitude: 76.933968),
-        "rest_costa": .init(latitude: 43.246906, longitude: 76.953834),
-        "rest_timhortons": .init(latitude: 43.240989, longitude: 76.894542),
-        "rest_panda": .init(latitude: 51.098529, longitude: 71.428116),
-        "rest_wingstop": .init(latitude: 43.249663, longitude: 76.944656),
-        "rest_popeyes": .init(latitude: 51.169204, longitude: 71.441781),
-        "rest_dodo": .init(latitude: 51.169844, longitude: 71.426060),
-        "rest_hardees": .init(latitude: 51.134174, longitude: 71.429018),
-        "rest_salambro": .init(latitude: 51.116096, longitude: 71.411904),
-        "rest_bahandi": .init(latitude: 51.127610, longitude: 71.418803),
-        "rest_degirmen": .init(latitude: 51.176198, longitude: 71.414161),
-        "rest_lanzhou": .init(latitude: 51.153900, longitude: 71.454251),
-        "rest_coffeeboom": .init(latitude: 51.131406, longitude: 71.426236),
-        "rest_sushiwok": .init(latitude: 43.251817, longitude: 76.941892),
-        "rest_paul": .init(latitude: 43.247065, longitude: 76.932379),
-        "rest_woktowalk": .init(latitude: 43.252749, longitude: 76.940015),
-        "rest_nandos": .init(latitude: 43.247345, longitude: 76.912263),
-        "rest_marugame": .init(latitude: 43.236802, longitude: 76.922159),
-        "rest_kchicken": .init(latitude: 43.261638, longitude: 76.954548),
-        "rest_bapsang": .init(latitude: 43.238545, longitude: 76.892267)
-    ]
+    var quote: DeliveryQuote? {
+        if case .ready(let quote) = self { return quote }
+        return nil
+    }
 }
 
 // MARK: - Pricing Service
-/// Calculates the delivery price from the restaurant to the customer's address,
-/// like a taxi: road distance (Apple Maps route) × tariff.
+/// Asks the server for the delivery price from the venue to the client's address (geocoded via 2GIS,
+/// or the exact point picked on the map) for the current basket.
 final class DeliveryPricingService: ObservableObject {
     static let shared = DeliveryPricingService()
 
     @Published private(set) var states: [String: DeliveryQuoteState] = [:]
+    /// Last ready quote per venue+address, shown while a new basket is being priced (no flicker)
+    private var lastReady: [String: DeliveryQuote] = [:]
 
     private var geocodeCache: [String: CLLocationCoordinate2D] = [:]
     private let geocodeCacheKey = "geocode_cache_v1"
@@ -112,48 +64,78 @@ final class DeliveryPricingService: ObservableObject {
         }
     }
 
-    private func key(_ restaurantId: String, _ address: String) -> String {
-        "\(restaurantId)|\(address)"
+    private func key(_ restaurantId: String, _ address: String, _ subtotal: Double) -> String {
+        "\(restaurantId)|\(address)|\(Int(subtotal.rounded()))"
     }
 
-    func state(restaurantId: String, address: String) -> DeliveryQuoteState? {
-        states[key(restaurantId, address)]
+    func state(restaurantId: String, address: String, subtotal: Double = 0) -> DeliveryQuoteState? {
+        states[key(restaurantId, address, subtotal)]
     }
 
-    /// Starts calculating a quote if there is none yet (or the previous one failed).
-    func requestQuote(restaurantId: String, address: String) {
-        let k = key(restaurantId, address)
-        if let flat = DeliveryTariff.flatFee {
-            if states[k] == nil { states[k] = .ready(DeliveryQuote(distanceKm: nil, fee: flat)) }
-            return
-        }
+    /// Coordinate the address was geocoded to (or picked on the map); sent with the order.
+    func knownCoordinate(for address: String) -> CLLocationCoordinate2D? {
+        geocodeCache[address]
+    }
+
+    /// Starts pricing this basket if there is no quote yet (or the previous one failed).
+    @MainActor
+    func requestQuote(restaurantId: String, address: String, subtotal: Double = 0) {
+        let k = key(restaurantId, address, subtotal)
         if let existing = states[k], existing != .failed { return }
-        guard !address.isEmpty, let origin = RestaurantLocations.coordinates[restaurantId] else {
+        guard !address.isEmpty else {
             states[k] = .failed
             return
         }
-        states[k] = .loading
+        let place = "\(restaurantId)|\(address)"
+        states[k] = lastReady[place].map { .ready($0) } ?? .loading
+        let restaurant = CatalogStore.shared.restaurants.first { $0.id == restaurantId }
+        let cafeId = restaurant?.backendId ?? restaurantId
+        let fallbackFee = restaurant?.deliveryFee ?? 600
+        let base = APIClient.shared.baseURL
         Task {
-            let result = await calculate(from: origin, toAddress: address)
-            await MainActor.run { self.states[k] = result }
+            let point = await coordinate(for: address)
+            let result = await fetch(base: base, cafeId: cafeId, subtotal: subtotal, point: point)
+                ?? .ready(DeliveryQuote(distanceKm: nil, distanceEstimated: true, fee: fallbackFee)) // server unreachable
+            await MainActor.run {
+                self.states[k] = result
+                if case .ready(let quote) = result { self.lastReady[place] = quote }
+            }
         }
     }
 
-    private func calculate(from origin: CLLocationCoordinate2D, toAddress address: String) async -> DeliveryQuoteState {
-        guard let destination = await coordinate(for: address) else { return .failed }
+    private struct QuoteDTO: Decodable {
+        let outOfZone: Bool
+        let distanceKm: Double?
+        let distanceEstimated: Bool
+        let fee: Double?
+        let smallOrderFee: Double?
+        let smallOrderThreshold: Double?
+        let surgeLabel: String?
+        let addForNextStep: Double?
+        let nextStepFee: Double?
+    }
 
-        let straightKm = CLLocation(latitude: origin.latitude, longitude: origin.longitude)
-            .distance(from: CLLocation(latitude: destination.latitude, longitude: destination.longitude)) / 1000
-        // Clearly another city: no need to build a route
-        if straightKm > DeliveryTariff.maxDistanceKm {
-            return .outOfZone(distanceKm: straightKm)
+    private func fetch(base: String, cafeId: String, subtotal: Double, point: CLLocationCoordinate2D?) async -> DeliveryQuoteState? {
+        guard let url = URL(string: "\(base)/delivery/quote") else { return nil }
+        var body: [String: Any] = ["cafeId": cafeId, "itemsTotal": subtotal]
+        if let point {
+            body["latitude"] = point.latitude
+            body["longitude"] = point.longitude
         }
-
-        let km = await roadDistanceKm(from: origin, to: destination) ?? straightKm * 1.3
-        if km > DeliveryTariff.maxDistanceKm {
-            return .outOfZone(distanceKm: km)
-        }
-        return .ready(DeliveryQuote(distanceKm: km, fee: DeliveryTariff.fee(forDistanceKm: km)))
+        var request = URLRequest(url: url, timeoutInterval: 6)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let dto = try? JSONDecoder().decode(QuoteDTO.self, from: data) else { return nil }
+        if dto.outOfZone { return .outOfZone(distanceKm: dto.distanceKm ?? 0) }
+        guard let fee = dto.fee else { return .failed }
+        return .ready(DeliveryQuote(
+            distanceKm: dto.distanceKm, distanceEstimated: dto.distanceEstimated, fee: fee,
+            smallOrderFee: dto.smallOrderFee ?? 0, smallOrderThreshold: dto.smallOrderThreshold ?? 0,
+            surge: dto.surgeLabel != nil, addForNextStep: dto.addForNextStep, nextStepFee: dto.nextStepFee
+        ))
     }
 
     /// Exact coordinate picked on the map: used instead of geocoding the text
@@ -162,9 +144,10 @@ final class DeliveryPricingService: ObservableObject {
         let serialized = geocodeCache.mapValues { [$0.latitude, $0.longitude] }
         UserDefaults.standard.set(serialized, forKey: geocodeCacheKey)
         // Drop old quotes for this address so they get recalculated
-        states = states.filter { !$0.key.hasSuffix("|\(address)") || $0.value == .loading }
+        states = states.filter { !$0.key.contains("|\(address)|") || $0.value == .loading }
+        lastReady = lastReady.filter { !$0.key.hasSuffix("|\(address)") }
     }
-    
+
     private func coordinate(for address: String) async -> CLLocationCoordinate2D? {
         if let cached = geocodeCache[address] { return cached }
         let query = address.localizedCaseInsensitiveContains("казахстан") ? address : "\(address), Казахстан"
@@ -181,17 +164,27 @@ final class DeliveryPricingService: ObservableObject {
         }
         return coordinate
     }
+}
 
-    private func roadDistanceKm(from origin: CLLocationCoordinate2D, to destination: CLLocationCoordinate2D) async -> Double? {
-        let request = MKDirections.Request()
-        request.source = MKMapItem(placemark: MKPlacemark(coordinate: origin))
-        request.destination = MKMapItem(placemark: MKPlacemark(coordinate: destination))
-        request.transportType = .automobile
-        guard let response = try? await MKDirections(request: request).calculate(),
-              let route = response.routes.min(by: { $0.distance < $1.distance }) else {
-            return nil
+// MARK: - Basket ladder / demand hints under the delivery price
+struct DeliveryQuoteDetails: View {
+    let quote: DeliveryQuote
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if quote.surge && quote.fee > 0 {
+                Label(tr("surge_hint"), systemImage: "bolt.fill")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(AppColor.primary)
+            }
+            if let add = quote.addForNextStep, let next = quote.nextStepFee, add > 0 {
+                Text(tr("next_step_hint")
+                    .replacingOccurrences(of: "{amount}", with: formatTenge(add))
+                    .replacingOccurrences(of: "{fee}", with: next <= 0 ? tr("delivery_free").lowercased() : formatTenge(next)))
+                    .font(.system(size: 12))
+                    .foregroundColor(AppColor.discountGreen)
+            }
         }
-        return route.distance / 1000
     }
 }
 
@@ -203,7 +196,7 @@ struct DeliveryFeeValue: View {
     var body: some View {
         switch state {
         case .ready(let quote):
-            Text(formatTenge(quote.fee))
+            Text(quote.fee <= 0 ? tr("delivery_free") : formatTenge(quote.fee))
                 .font(font)
                 .foregroundColor(AppColor.textPrimary)
         case .outOfZone:

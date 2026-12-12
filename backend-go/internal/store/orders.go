@@ -15,7 +15,7 @@ const orderCols = `id, cafe_id, user_id, order_type, status, payment_method, pay
 	total_amount, bonus_spent, bonus_earned, bonus_accrual_percent, iiko_order_id, iiko_correlation_id,
 	iiko_status, iiko_error_message, courier_id, courier_assigned_at, picked_up_at, delivered_at,
 	courier_commission, delivery_latitude, delivery_longitude, delivery_distance_km, small_order_fee,
-	surge_multiplier, courier_fee, created_at, updated_at`
+	surge_multiplier, courier_fee, table_id, table_number, created_at, updated_at`
 
 func scanOrder(row pgx.Row) (*Order, error) {
 	var o Order
@@ -25,7 +25,7 @@ func scanOrder(row pgx.Row) (*Order, error) {
 		&o.IikoOrderID, &o.IikoCorrelationID, &o.IikoStatus, &o.IikoErrorMessage, &o.CourierID,
 		&o.CourierAssignedAt, &o.PickedUpAt, &o.DeliveredAt, &o.CourierCommission, &o.DeliveryLatitude,
 		&o.DeliveryLongitude, &o.DeliveryDistanceKm, &o.SmallOrderFee, &o.SurgeMultiplier, &o.CourierFee,
-		&o.CreatedAt, &o.UpdatedAt)
+		&o.TableID, &o.TableNumber, &o.CreatedAt, &o.UpdatedAt)
 	if err != nil {
 		return nil, notFound(err)
 	}
@@ -162,14 +162,15 @@ func InsertOrder(ctx context.Context, q db.DBTX, o *Order) error {
 		insert into orders (cafe_id, user_id, order_type, status, payment_method, payment_status, payment_url,
 			payment_provider, customer_name, customer_phone, delivery_address, notes, items_total, delivery_fee,
 			total_amount, bonus_spent, bonus_earned, bonus_accrual_percent, iiko_status, delivery_latitude,
-			delivery_longitude, delivery_distance_km, small_order_fee, surge_multiplier, courier_fee)
+			delivery_longitude, delivery_distance_km, small_order_fee, surge_multiplier, courier_fee, table_id,
+			table_number)
 		values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22,
-			$23, $24, $25)
+			$23, $24, $25, $26, $27)
 		returning id, created_at, updated_at`,
 		o.CafeID, o.UserID, o.OrderType, o.Status, o.PaymentMethod, o.PaymentStatus, o.PaymentURL, o.PaymentProvider,
 		o.CustomerName, o.CustomerPhone, o.DeliveryAddress, o.Notes, o.ItemsTotal, o.DeliveryFee, o.TotalAmount,
 		o.BonusSpent, o.BonusEarned, o.BonusAccrualPercent, o.IikoStatus, o.DeliveryLatitude, o.DeliveryLongitude,
-		o.DeliveryDistanceKm, o.SmallOrderFee, o.SurgeMultiplier, o.CourierFee,
+		o.DeliveryDistanceKm, o.SmallOrderFee, o.SurgeMultiplier, o.CourierFee, o.TableID, o.TableNumber,
 	).Scan(&o.ID, &o.CreatedAt, &o.UpdatedAt)
 	if err != nil {
 		return err

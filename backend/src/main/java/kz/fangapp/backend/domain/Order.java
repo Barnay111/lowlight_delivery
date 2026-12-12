@@ -69,8 +69,23 @@ public class Order {
     @Builder.Default
     private BigDecimal deliveryFee = BigDecimal.ZERO;
 
+    /** What the client pays: items + delivery + small-order fee − bonusSpent. */
     @Column(name = "total_amount", nullable = false)
     private BigDecimal totalAmount;
+
+    /** Venue bonuses spent on this order. Funded by the venue: it is deducted from the venue's payout. */
+    @Column(name = "bonus_spent", nullable = false)
+    @Builder.Default
+    private BigDecimal bonusSpent = BigDecimal.ZERO;
+
+    /** Venue bonuses credited once the order is delivered. */
+    @Column(name = "bonus_earned", nullable = false)
+    @Builder.Default
+    private BigDecimal bonusEarned = BigDecimal.ZERO;
+
+    /** Accrual rate fixed at creation; null = the venue had no active program. */
+    @Column(name = "bonus_accrual_percent")
+    private BigDecimal bonusAccrualPercent;
 
     @Column(name = "iiko_order_id")
     private String iikoOrderId;
@@ -84,6 +99,44 @@ public class Order {
 
     @Column(name = "iiko_error_message")
     private String iikoErrorMessage;
+
+    /** Courier who took the order; null until someone accepts it. */
+    @Column(name = "courier_id")
+    private UUID courierId;
+
+    @Column(name = "courier_assigned_at")
+    private Instant courierAssignedAt;
+
+    @Column(name = "picked_up_at")
+    private Instant pickedUpAt;
+
+    @Column(name = "delivered_at")
+    private Instant deliveredAt;
+
+    /** Platform commission kept from the delivery fee, fixed when the order is delivered. */
+    @Column(name = "courier_commission")
+    private BigDecimal courierCommission;
+
+    @Column(name = "delivery_latitude")
+    private BigDecimal deliveryLatitude;
+    @Column(name = "delivery_longitude")
+    private BigDecimal deliveryLongitude;
+    @Column(name = "delivery_distance_km")
+    private BigDecimal deliveryDistanceKm;
+
+    /** Surcharge for a basket below the small-order threshold; part of totalAmount. */
+    @Column(name = "small_order_fee", nullable = false)
+    @Builder.Default
+    private BigDecimal smallOrderFee = BigDecimal.ZERO;
+
+    /** Demand multiplier applied when the order was priced (1 = normal). */
+    @Column(name = "surge_multiplier", nullable = false)
+    @Builder.Default
+    private BigDecimal surgeMultiplier = BigDecimal.ONE;
+
+    /** What the courier earns before the platform commission; independent of the client's basket discount. */
+    @Column(name = "courier_fee")
+    private BigDecimal courierFee;
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @Builder.Default

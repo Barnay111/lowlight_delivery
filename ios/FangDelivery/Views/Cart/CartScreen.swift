@@ -21,20 +21,11 @@ struct CartScreen: View {
                     emptyCartView
                 } else {
                     ScrollView(.vertical, showsIndicators: false) {
-                        VStack(spacing: 16) {
-                            // Header: Your Cart & Edit (Screenshot 4)
+                        VStack(spacing: 22) {
                             headerView
-                            
-                            // Cart Items List
                             cartItemsList
-                            
-                            // Delivery / Pickup switch
-                            OrderTypeToggle()
-                            
-                            // Cost Summary Breakdown (Screenshot 4)
-                            costSummaryCard
-                            
-                            // Primary Action Button (Screenshot 4: Proceed to checkout)
+                            costSummary
+
                             Button(action: {
                                 navigateToCheckout = true
                             }) {
@@ -42,13 +33,12 @@ struct CartScreen: View {
                                     .font(.system(size: 16, weight: .semibold))
                                     .foregroundColor(.white)
                                     .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 16)
+                                    .frame(height: 54)
                                     .background(cartManager.canPlaceOrder ? AppColor.primary : AppColor.textMuted)
-                                    .clipShape(Capsule())
-                                    .shadow(color: AppColor.primary.opacity(cartManager.canPlaceOrder ? 0.35 : 0), radius: 8, x: 0, y: 4)
+                                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                                    .shadow(color: AppColor.primary.opacity(cartManager.canPlaceOrder ? 0.3 : 0), radius: 8, x: 0, y: 4)
                             }
                             .disabled(!cartManager.canPlaceOrder)
-                            .padding(.top, 4)
                         }
                         .padding(.horizontal, AppMetrics.defaultPadding)
                         .padding(.top, 8)
@@ -70,88 +60,97 @@ struct CartScreen: View {
     private var headerView: some View {
         HStack {
             Text(tr("your_cart"))
-                .font(.system(size: 20, weight: .bold))
+                .font(.system(size: 22, weight: .semibold))
                 .foregroundColor(AppColor.textPrimary)
-            
             Spacer()
-            
             Button(action: {
-                withAnimation {
-                    isEditing.toggle()
-                }
+                withAnimation { isEditing.toggle() }
             }) {
                 Text(isEditing ? tr("done") : tr("edit"))
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 15, weight: .medium))
                     .foregroundColor(AppColor.primary)
             }
         }
-        .padding(.vertical, 6)
+        .padding(.top, 8)
     }
     
-    // MARK: - Cart Items List
+    // MARK: - Cart Items List (plain rows, photo in a white shadowed tile)
     private var cartItemsList: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 18) {
             ForEach(cartManager.items) { item in
-                HStack(spacing: 14) {
-                    // Thumbnail
-                    FoodVisualView(type: item.menuItem.imageUrl, size: 70)
-                    
-                    // Item details
-                    VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 16) {
+                    FoodVisualView(type: item.menuItem.imageUrl, size: 76)
+                        .padding(4)
+                        .background(Color.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .shadow(color: Color.black.opacity(0.10), radius: 6, x: 0, y: 3)
+
+                    VStack(alignment: .leading, spacing: 5) {
                         Text(item.menuItem.name)
-                            .font(.system(size: 15, weight: .bold))
+                            .font(.system(size: 15, weight: .medium))
                             .foregroundColor(AppColor.textPrimary)
-                            .lineLimit(1)
-                        
+                            .lineLimit(2)
+
                         if !item.options.isEmpty {
                             Text(item.optionsSummary)
                                 .font(.system(size: 12))
                                 .foregroundColor(AppColor.textSecondary)
                                 .lineLimit(2)
                         }
-                        
-                        HStack(spacing: 4) {
-                            Image(systemName: "star.fill")
-                                .font(.system(size: 11))
-                                .foregroundColor(AppColor.ratingGold)
-                            
-                            Text(String(format: "%.1f", item.menuItem.rating))
-                                .font(.system(size: 12, weight: .medium))
-                                .foregroundColor(AppColor.textSecondary)
+
+                        if !item.menuItem.isNew {
+                            HStack(spacing: 4) {
+                                Image(systemName: "star.fill")
+                                    .font(.system(size: 11))
+                                    .foregroundColor(AppColor.ratingGold)
+                                Text(String(format: "%.1f", item.menuItem.rating))
+                                    .font(.system(size: 13))
+                                    .foregroundColor(AppColor.textSecondary)
+                            }
                         }
-                        
+
                         Text(formatTenge(item.unitPrice))
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(AppColor.textPrimary)
+                            .font(.system(size: 14))
+                            .foregroundColor(AppColor.textSecondary)
                     }
-                    
-                    Spacer()
-                    
+
+                    Spacer(minLength: 8)
+
                     if isEditing {
                         Button(action: {
-                            withAnimation {
-                                cartManager.removeItem(id: item.id)
-                            }
+                            withAnimation { cartManager.removeItem(id: item.id) }
                         }) {
                             Image(systemName: "trash")
                                 .foregroundColor(.red)
                                 .padding(8)
                         }
                     } else {
-                        // Stepper: - 1 + (Screenshot 4)
-                        QuantityStepper(
-                            quantity: item.quantity,
-                            onIncrement: { cartManager.increment(item: item) },
-                            onDecrement: { cartManager.decrement(item: item) }
-                        )
+                        plainStepper(item)
                     }
                 }
-                .padding(12)
-                .background(AppColor.cardBackground)
-                .clipShape(RoundedRectangle(cornerRadius: AppMetrics.cardRadius))
-                .cardShadow()
             }
         }
+    }
+
+    /// "−  1  +" without a background, as in the mockup
+    private func plainStepper(_ item: CartItem) -> some View {
+        HStack(spacing: 14) {
+            Button { cartManager.decrement(item: item) } label: {
+                Image(systemName: "minus")
+                    .font(.system(size: 15, weight: .medium))
+                    .frame(width: 24, height: 24)
+            }
+            Text("\(item.quantity)")
+                .font(.system(size: 15))
+                .frame(minWidth: 14)
+            Button { cartManager.increment(item: item) } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 15, weight: .medium))
+                    .frame(width: 24, height: 24)
+            }
+        }
+        .foregroundColor(AppColor.textPrimary)
+        .buttonStyle(.plain)
     }
     
     // MARK: - Delivery price hint (taxi-style tariff / errors)
@@ -166,12 +165,8 @@ struct CartScreen: View {
             Text(tr("address_not_found_hint"))
                 .font(.system(size: 12))
                 .foregroundColor(AppColor.primary)
-        case .ready:
-            if DeliveryTariff.flatFee == nil {
-                Text(tr("delivery_tariff_hint"))
-                    .font(.system(size: 12))
-                    .foregroundColor(AppColor.textSecondary)
-            }
+        case .ready(let quote):
+            DeliveryQuoteDetails(quote: quote)
         case .loading, .none:
             Text(tr("calculating_fee"))
                 .font(.system(size: 12))
@@ -180,68 +175,63 @@ struct CartScreen: View {
     }
     
     private var deliveryQuoteKey: String {
-        "\(cartManager.activeRestaurantId)|\(locationManager.selectedAddress)|\(cartManager.orderType.rawValue)"
+        "\(cartManager.activeRestaurantId)|\(locationManager.selectedAddress)|\(cartManager.orderType.rawValue)|\(Int(cartManager.subtotal))"
     }
     
-    // MARK: - Cost Summary (Screenshot 4)
-    private var costSummaryCard: some View {
-        VStack(spacing: 12) {
-            HStack {
-                Text(tr("subtotal"))
-                    .font(.system(size: 14))
-                    .foregroundColor(AppColor.textPrimary)
-                Spacer()
-                Text(formatTenge(cartManager.subtotal))
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(AppColor.textPrimary)
-            }
-            
+    // MARK: - Cost Summary (plain rows, no card)
+    private func summaryRow(_ title: String, _ value: String, color: Color = AppColor.textPrimary) -> some View {
+        HStack {
+            Text(title)
+                .font(.system(size: 16, weight: .medium))
+            Spacer()
+            Text(value)
+                .font(.system(size: 16, weight: .semibold))
+        }
+        .foregroundColor(color)
+    }
+
+    private var costSummary: some View {
+        VStack(spacing: 16) {
+            summaryRow(tr("subtotal"), formatTenge(cartManager.subtotal))
+
             if cartManager.orderType == .delivery {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Text(tr("delivery_fee"))
-                            .font(.system(size: 14))
+                            .font(.system(size: 16, weight: .medium))
                             .foregroundColor(AppColor.textPrimary)
-                        if case .ready(let quote) = cartManager.deliveryQuoteState, let distance = quote.distanceDisplay {
-                            Text("· \(distance)")
-                                .font(.system(size: 13))
-                                .foregroundColor(AppColor.textSecondary)
-                        }
                         Spacer()
-                        DeliveryFeeValue(state: cartManager.deliveryQuoteState)
+                        DeliveryFeeValue(state: cartManager.deliveryQuoteState, font: .system(size: 16, weight: .semibold))
                     }
                     deliveryQuoteHint
                 }
             }
-            
-            HStack {
-                Text(tr("discount"))
-                    .font(.system(size: 14))
-                    .foregroundColor(AppColor.discountGreen)
-                Spacer()
-                Text("-\(formatTenge(cartManager.discount))")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(AppColor.discountGreen)
+
+            if cartManager.appliedSmallOrderFee > 0 {
+                VStack(alignment: .leading, spacing: 4) {
+                    summaryRow(tr("small_order_fee"), formatTenge(cartManager.appliedSmallOrderFee))
+                    if let threshold = cartManager.deliveryQuoteState?.quote?.smallOrderThreshold, threshold > 0 {
+                        Text(tr("small_order_hint").replacingOccurrences(of: "{amount}", with: formatTenge(threshold)))
+                            .font(.system(size: 12))
+                            .foregroundColor(AppColor.textSecondary)
+                    }
+                }
             }
-            
-            Divider()
-                .background(AppColor.divider)
-                .padding(.vertical, 2)
-            
+
+            if cartManager.discount > 0 {
+                summaryRow(tr("discount"), "-\(formatTenge(cartManager.discount))", color: AppColor.discountGreen)
+            }
+
             HStack {
                 Text(tr("total"))
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundColor(AppColor.textPrimary)
+                    .font(.system(size: 18, weight: .semibold))
                 Spacer()
                 Text(formatTenge(cartManager.total))
                     .font(.system(size: 18, weight: .bold))
-                    .foregroundColor(AppColor.textPrimary)
             }
+            .foregroundColor(AppColor.textPrimary)
+            .padding(.top, 8)
         }
-        .padding(16)
-        .background(AppColor.cardBackground)
-        .clipShape(RoundedRectangle(cornerRadius: AppMetrics.cardRadius))
-        .cardShadow()
     }
     
     // MARK: - Empty Cart View
@@ -259,10 +249,8 @@ struct CartScreen: View {
                 .font(.system(size: 14))
                 .foregroundColor(AppColor.textSecondary)
             
-            Button(action: {
-                cartManager.populateInitialMockCart()
-            }) {
-                Text(tr("restore_demo_items"))
+            Button(action: onExploreFood) {
+                Text(tr("cart_browse_venues"))
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(AppColor.primary)
                     .padding(.horizontal, 20)

@@ -54,12 +54,18 @@ struct SelectedDishOption: Hashable, Codable {
     let groupId: String
     let optionId: String
     let name: String
+    /// Price of one portion of the option
     let price: Double
     let isRemoval: Bool
+    /// How many of this option (e.g. 2 × sauce); always 1 for size / removals
+    var quantity: Int = 1
+
+    var totalPrice: Double { price * Double(quantity) }
 
     var displayName: String {
         if isRemoval { return "\(tr("option_without")) \(name.lowercased())" }
-        return price > 0 ? "+ \(name)" : name
+        let label = quantity > 1 ? "\(quantity)× \(name)" : name
+        return price > 0 ? "+ \(label)" : label
     }
 }
 
@@ -75,7 +81,7 @@ private func localized(_ ru: String, _ kk: String, _ en: String) -> String {
 /// Until the backend sends real modifiers, every dish gets the options of its category.
 enum DishOptionsCatalog {
     static func groups(for item: FoodMenuItem) -> [DishOptionGroup] {
-        byCategory[item.categoryId] ?? []
+        !item.optionsEnabled ? [] : (byCategory[item.categoryId] ?? [])
     }
 
     /// Default choice for the quick "+" button: first option of each required group
@@ -101,9 +107,9 @@ enum DishOptionsCatalog {
         return preset
     }
 
-    static func select(_ option: DishOption, in group: DishOptionGroup) -> SelectedDishOption {
+    static func select(_ option: DishOption, in group: DishOptionGroup, quantity: Int = 1) -> SelectedDishOption {
         SelectedDishOption(groupId: group.id, optionId: option.id, name: option.name,
-                           price: option.price, isRemoval: group.kind == .remove)
+                           price: option.price, isRemoval: group.kind == .remove, quantity: quantity)
     }
 
     private static let byCategory: [String: [DishOptionGroup]] = [

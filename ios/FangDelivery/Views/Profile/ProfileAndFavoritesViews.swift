@@ -13,6 +13,7 @@ struct ProfileScreen: View {
     @ObservedObject var profileManager = UserProfileManager.shared
     @ObservedObject var cardsManager = SavedCardsManager.shared
     @ObservedObject var orderHistory = OrderHistoryManager.shared
+    @ObservedObject var loyalty = LoyaltyManager.shared
     private var profile: UserProfile { profileManager.profile }
     @ObservedObject var favoritesManager = FavoritesManager.shared
     @ObservedObject var locationManager = LocationManager.shared
@@ -204,6 +205,11 @@ struct ProfileScreen: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(PlainButtonStyle())
+                            NavigationLink { BonusesScreen() } label: {
+                                profileOptionRow(icon: "gift.fill", title: tr("my_bonuses"), detail: loyalty.totalBalance > 0 ? formatTenge(loyalty.totalBalance) : "")
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(PlainButtonStyle())
                             NavigationLink { OrderHistoryScreen() } label: {
                                 profileOptionRow(icon: "bag.fill", title: tr("order_history"), detail: orderHistory.records.isEmpty ? "" : "\(orderHistory.records.count)")
                                     .contentShape(Rectangle())
@@ -344,7 +350,7 @@ struct FavoritesScreen: View {
     @State private var selectedRestaurant: Restaurant? = nil
     
     private var favoriteRestaurants: [Restaurant] {
-        MockData.restaurants.filter { favoritesManager.isFavorite(restaurantId: $0.id) }
+        CatalogStore.shared.restaurants.filter { favoritesManager.isFavorite(restaurantId: $0.id) }
     }
     
     var body: some View {

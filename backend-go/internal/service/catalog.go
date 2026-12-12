@@ -111,7 +111,7 @@ func (s *Service) Catalog(ctx context.Context) (*CatalogResponse, error) {
 		SELECT r.id, r.app_key, COALESCE(r.name_ru, r.name_en, r.name_kk), r.rating, r.reviews_count, r.delivery_time_min,
 		       r.delivery_time_max, r.cuisine_kk, r.cuisine_ru, r.cuisine_en, r.image_url, r.banner_url,
 		       r.address, r.city, r.delivery_fee, r.free_delivery_threshold, r.is_open, r.app_tags, r.phone,
-		       lp.accrual_percent, lp.max_redeem_percent, lp.inactivity_expiry_days
+		       r.is_delivery_enabled, r.has_own_couriers, lp.accrual_percent, lp.max_redeem_percent, lp.inactivity_expiry_days
 		FROM restaurants r
 		LEFT JOIN loyalty_programs lp ON lp.restaurant_id = r.id AND lp.enabled
 		WHERE r.app_key IS NOT NULL AND r.status = 'open'
@@ -125,13 +125,16 @@ func (s *Service) Catalog(ctx context.Context) (*CatalogResponse, error) {
 		var v CatalogVenue
 		var accrual, maxRedeem *decimal.Decimal
 		var expiryDays *int32
+		var deliveryEnabled, ownCouriers bool
 		if err := rows.Scan(&id, &v.ID, &v.Name, &v.Rating, &v.ReviewsCount, &v.DeliveryTimeMin, &v.DeliveryTimeMax,
 			&v.CuisineKk, &v.CuisineRu, &v.CuisineEn, &v.ImageURL, &v.BannerURL, &v.Address, &v.City,
 			&v.DeliveryFee, &v.FreeDeliveryThreshold, &v.Open, &v.Tags, &v.Phone,
-			&accrual, &maxRedeem, &expiryDays); err != nil {
+			&deliveryEnabled, &ownCouriers, &accrual, &maxRedeem, &expiryDays); err != nil {
 			return nil, err
 		}
 		v.UUID = id.String()
+		v.DeliveryEnabled = deliveryAvailable(&store.Restaurant{DeliveryEnabled: deliveryEnabled, OwnCouriers: ownCouriers})
+		v.DeliveryByVenue = venueCouriersOnly
 		if freeDeliveryForAll {
 			v.DeliveryFee, v.FreeDeliveryThreshold = &zero, &zero
 		}
@@ -354,6 +357,21 @@ func (s *Service) SetOpen(ctx context.Context, ownerID uuid.UUID, open bool) (*R
 	if err := store.SetRestaurantOpen(ctx, s.pool, r.ID, r.Open, r.Status); err != nil {
 		return nil, err
 	}
+	resp := toRestaurant(r, nil)
+	return &resp, nil
+}
+
+// SetOwnCouriers: the venue says it delivers with its own couriers (or stops doing so).
+func (s *Service) SetOwnCouriers(ctx context.Context, ownerID uuid.UUID, own bool) (*RestaurantResponse, error) {
+	r, err := s.ownedRestaurant(ctx, s.pool, ownerID)
+	if err != nil {
+		return nil, err
+	}
+	if err := store.SetRestaurantOwnCouriers(ctx, s.pool, r.ID, own); err != nil {
+		return nil, err
+	}
+	r.OwnCouriers = own
+	s.cache.Evict(ctx, "restaurants:top", "restaurants:detail:"+r.ID.String())
 	resp := toRestaurant(r, nil)
 	return &resp, nil
 }

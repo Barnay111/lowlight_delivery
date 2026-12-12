@@ -74,6 +74,9 @@ public class Restaurant {
     private BigDecimal deliveryFee;
     @Column(name = "minimum_order")
     private BigDecimal minimumOrder;
+    /** Basket from which delivery is free (null = the platform default). */
+    @Column(name = "free_delivery_threshold")
+    private BigDecimal freeDeliveryThreshold;
 
     @Column(name = "is_open", nullable = false)
     @Builder.Default
@@ -84,6 +87,10 @@ public class Restaurant {
     private String status = "open";
 
     private String slug;
+
+    /** Stable venue id used by the mobile apps ("rest_bk"); managed by catalog migrations (V35+). */
+    @Column(name = "app_key", insertable = false, updatable = false)
+    private String appKey;
 
     @Column(name = "kaspi_link")
     private String kaspiLink;

@@ -83,7 +83,7 @@ func run() error {
 	srv := &http.Server{
 		Addr: ":" + cfg.Port,
 		Handler: api.NewRouter(api.Options{
-			Service: svc, Hub: hub, Storage: store, CatalogFiles: backend.CatalogFiles(),
+			Service: svc, Hub: hub, Storage: store, CatalogFiles: backend.CatalogFiles(), TablePageHTML: backend.TablePage(),
 			UploadsDir: cfg.UploadsDir, WebhookSecret: cfg.PaymentsWebhookSecret,
 			WhatsAppVerifyToken: cfg.WhatsAppVerifyToken,
 		}),

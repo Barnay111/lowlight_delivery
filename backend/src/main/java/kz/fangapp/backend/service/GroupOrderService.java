@@ -125,7 +125,9 @@ public class GroupOrderService {
             request.customerPhone(),
             request.deliveryAddress(),
             request.notes(),
-            orderItems
+            orderItems,
+            null, // group orders don't spend bonuses; the host still earns them on delivery
+            null, null // no map point: priced at the default distance
         );
 
         OrderResponse order = orderService.create(userId, orderRequest);

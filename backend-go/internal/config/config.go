@@ -40,6 +40,13 @@ type Config struct {
 	PaymentsWebhookSecret string
 	UploadsDir            string
 
+	// PublicBaseURL is where guests reach this server; table QR codes encode PublicBaseURL/t/<token>.
+	PublicBaseURL string
+	// PaymentDemoCheckout serves a stand-in checkout page for table (QR) orders until a real
+	// Kaspi Pay / Halyk Epay merchant is wired up. Never enable it in production: the guest
+	// marks the order paid themselves.
+	PaymentDemoCheckout bool
+
 	R2 R2Config
 
 	Iiko IikoConfig
@@ -87,6 +94,9 @@ type DeliveryConfig struct {
 	// full distance price. On by default in this build; DELIVERY_FREE_FOR_ALL=false turns
 	// the regular pricing back on.
 	FreeForAll bool
+	// VenueCouriersOnly: the platform has no couriers of its own. Only venues with their own
+	// couriers offer delivery, the courier app gets no orders and no courier fee is accrued.
+	VenueCouriersOnly bool
 }
 
 func Load() (*Config, error) {
@@ -122,6 +132,8 @@ func Load() (*Config, error) {
 
 		PaymentsWebhookSecret: envOr("PAYMENTS_WEBHOOK_SECRET", "dev-webhook-secret"),
 		UploadsDir:            envOr("UPLOADS_DIR", "uploads"),
+		PublicBaseURL:         strings.TrimRight(envOr("PUBLIC_BASE_URL", "http://localhost:8081"), "/"),
+		PaymentDemoCheckout:   envBool("PAYMENT_DEMO_CHECKOUT", false),
 
 		R2: R2Config{
 			Endpoint:        env("R2_ENDPOINT"),
@@ -154,6 +166,7 @@ func Load() (*Config, error) {
 			SmallOrderThreshold: envDec("DELIVERY_SMALL_ORDER_THRESHOLD", "2000"),
 			SmallOrderFee:       envDec("DELIVERY_SMALL_ORDER_FEE", "200"),
 			FreeForAll:          envBool("DELIVERY_FREE_FOR_ALL", true),
+			VenueCouriersOnly:   envBool("DELIVERY_VENUE_COURIERS_ONLY", true),
 		},
 	}
 	if len(c.JWTSecret) < 32 {

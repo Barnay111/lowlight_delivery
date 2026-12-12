@@ -333,6 +333,31 @@ enum LocalizationDictionary {
             .kk: "Аралық сома",
             .en: "Subtotal"
         ],
+        "venue_courier_note": [
+            .ru: "Привезёт курьер заведения, доставка бесплатная",
+            .kk: "Мекеменің курьері әкеледі, жеткізу тегін",
+            .en: "Delivered by the venue's own courier, free of charge"
+        ],
+        "venue_courier_short": [
+            .ru: "Курьер заведения",
+            .kk: "Мекеме курьері",
+            .en: "Venue's courier"
+        ],
+        "delivered_by": [
+            .ru: "Доставит",
+            .kk: "Жеткізеді",
+            .en: "Delivered by"
+        ],
+        "pickup_only": [
+            .ru: "Только самовывоз",
+            .kk: "Тек өзі алып кету",
+            .en: "Pickup only"
+        ],
+        "pickup_only_hint": [
+            .ru: "У заведения пока нет своих курьеров: заказ можно забрать самому",
+            .kk: "Мекеменің әзірге өз курьерлері жоқ: тапсырысты өзіңіз алып кете аласыз",
+            .en: "This venue has no couriers of its own yet: pick your order up yourself"
+        ],
         "delivery_fee": [
             .ru: "Доставка",
             .kk: "Жеткізу",
@@ -579,6 +604,26 @@ enum LocalizationDictionary {
             .kk: "Құнын есептеп жатырмыз…",
             .en: "Calculating price…"
         ],
+        "small_order_fee": [
+            .ru: "Доплата за маленький заказ",
+            .kk: "Шағын тапсырыс үшін қосымша ақы",
+            .en: "Small order fee"
+        ],
+        "small_order_hint": [
+            .ru: "Не будет при заказе от {amount}",
+            .kk: "{amount} бастап тапсырыс берсеңіз, болмайды",
+            .en: "Not charged on orders from {amount}"
+        ],
+        "surge_hint": [
+            .ru: "Сейчас повышенный спрос — доставка дороже обычного",
+            .kk: "Қазір сұраныс жоғары — жеткізу әдеттегіден қымбат",
+            .en: "High demand right now — delivery costs more than usual"
+        ],
+        "next_step_hint": [
+            .ru: "Добавьте ещё {amount} — доставка {fee}",
+            .kk: "Тағы {amount} қосыңыз — жеткізу {fee}",
+            .en: "Add {amount} more — delivery {fee}"
+        ],
         "delivery_tariff_hint": [
             .ru: "Как в такси: 400 ₸ за первые 2 км, далее 100 ₸ за км",
             .kk: "Таксидегідей: алғашқы 2 км үшін 400 ₸, әрі қарай км үшін 100 ₸",
@@ -645,6 +690,11 @@ enum LocalizationDictionary {
         "add_n_for": [.ru: "Добавить %d за %@", .kk: "%d қосу · %@", .en: "Add %d for %@"],
         "reviews_link": [.ru: "Отзывы", .kk: "Пікірлер", .en: "Reviews"],
         "delivery_time_label": [.ru: "Доставка", .kk: "Жеткізу", .en: "Delivery"],
+        "cart_browse_venues": [.ru: "Выбрать заведение", .kk: "Мекеме таңдау", .en: "Browse venues"],
+        "catalog_error": [.ru: "Не удалось загрузить заведения — проверьте интернет", .kk: "Мекемелерді жүктеу мүмкін болмады — интернетті тексеріңіз", .en: "Couldn't load venues — check your connection"],
+        "retry_btn": [.ru: "Повторить", .kk: "Қайталау", .en: "Try again"],
+        "delivery_free": [.ru: "Бесплатно", .kk: "Тегін", .en: "Free"],
+        "new_badge": [.ru: "Новое", .kk: "Жаңа", .en: "New"],
         "closed_badge": [.ru: "Закрыто", .kk: "Жабық", .en: "Closed"],
         "search_menu_placeholder": [.ru: "Поиск по меню", .kk: "Мәзір бойынша іздеу", .en: "Search the menu"],
         "nothing_found_menu": [.ru: "Ничего не найдено", .kk: "Ештеңе табылмады", .en: "Nothing found"],
@@ -676,7 +726,7 @@ enum LocalizationDictionary {
         "status_preparing": [.ru: "Готовится", .kk: "Дайындалуда", .en: "Preparing"],
         "status_on_the_way": [.ru: "В пути", .kk: "Жолда", .en: "On the way"],
         "notif_order_status": [.ru: "Статус заказа", .kk: "Тапсырыс күйі", .en: "Order status"],
-        "notif_order_status_sub": [.ru: "Принят, готовится, курьер в пути", .kk: "Қабылданды, дайындалуда, курьер жолда", .en: "Accepted, preparing, courier on the way"],
+        "notif_order_status_sub": [.ru: "Принят, готовится, курьер заведения в пути", .kk: "Қабылданды, дайындалуда, мекеме курьері жолда", .en: "Accepted, preparing, the venue's courier is on the way"],
         "notif_promos": [.ru: "Акции и скидки", .kk: "Акциялар мен жеңілдіктер", .en: "Promotions"],
         "notif_promos_sub": [.ru: "Промокоды и спецпредложения", .kk: "Промокодтар мен арнайы ұсыныстар", .en: "Promo codes and special offers"],
         "notif_sound": [.ru: "Звук", .kk: "Дыбыс", .en: "Sound"],
@@ -687,7 +737,7 @@ enum LocalizationDictionary {
         "support_email": [.ru: "Написать на почту", .kk: "Поштаға жазу", .en: "Email us"],
         "faq_title": [.ru: "Частые вопросы", .kk: "Жиі қойылатын сұрақтар", .en: "FAQ"],
         "faq_delivery_cost_q": [.ru: "Сколько стоит доставка?", .kk: "Жеткізу қанша тұрады?", .en: "How much is delivery?"],
-        "faq_delivery_cost_a": [.ru: "Доставка стоит 600 ₸. Самовывоз бесплатный.", .kk: "Жеткізу 600 ₸. Өзі алып кету тегін.", .en: "Delivery costs 600 ₸. Pickup is free."],
+        "faq_delivery_cost_a": [.ru: "Доставка бесплатная. Заказ привозит курьер самого заведения, а не Lowlight. Если у заведения нет своих курьеров, доступен только самовывоз.", .kk: "Жеткізу тегін. Тапсырысты Lowlight емес, мекеменің өз курьері әкеледі. Мекеменің өз курьерлері болмаса, тек өзі алып кету қолжетімді.", .en: "Delivery is free. Your order is brought by the venue's own courier, not by Lowlight. If a venue has no couriers of its own, only pickup is available."],
         "faq_delivery_time_q": [.ru: "Сколько ждать заказ?", .kk: "Тапсырысты қанша күту керек?", .en: "How long does delivery take?"],
         "faq_delivery_time_a": [.ru: "Примерное время указано на карточке ресторана. Обычно 30–50 минут.", .kk: "Шамамен уақыт мейрамхана карточкасында көрсетілген. Әдетте 30–50 минут.", .en: "The estimate is shown on the restaurant card, usually 30–50 minutes."],
         "faq_pickup_q": [.ru: "Как работает самовывоз?", .kk: "Өзі алып кету қалай жұмыс істейді?", .en: "How does pickup work?"],
@@ -982,6 +1032,206 @@ enum LocalizationDictionary {
             .ru: "Пароль может содержать только латинские буквы, цифры и символы",
             .kk: "Құпиясөзде тек латын әріптері, сандар мен таңбалар болуы мүмкін",
             .en: "Password can only contain Latin letters, digits and symbols"
+        ],
+        "bonus_title": [
+            .ru: "Бонусы заведения",
+            .kk: "Мекеме бонустары",
+            .en: "Venue bonuses"
+        ],
+        "bonus_badge": [
+            .ru: "Бонусы %@",
+            .kk: "Бонустар %@",
+            .en: "Bonuses %@"
+        ],
+        "bonus_yours": [
+            .ru: "у вас",
+            .kk: "сізде",
+            .en: "you have"
+        ],
+        "bonus_balance": [
+            .ru: "Баланс",
+            .kk: "Баланс",
+            .en: "Balance"
+        ],
+        "bonus_can_spend": [
+            .ru: "Можно оплатить бонусами до %@",
+            .kk: "Бонуспен %@ дейін төлеуге болады",
+            .en: "Pay up to %@ with bonuses"
+        ],
+        "bonus_none_yet": [
+            .ru: "Бонусов здесь пока нет — они начислятся после первого заказа",
+            .kk: "Мұнда әзірге бонус жоқ — алғашқы тапсырыстан кейін есептеледі",
+            .en: "No bonuses here yet — they'll be credited after your first order"
+        ],
+        "bonus_will_earn": [
+            .ru: "Начислим +%@ бонусов после получения заказа",
+            .kk: "Тапсырысты алғаннан кейін +%@ бонус есептейміз",
+            .en: "You'll earn +%@ in bonuses once you get the order"
+        ],
+        "bonus_paid_with": [
+            .ru: "Оплачено бонусами",
+            .kk: "Бонуспен төленді",
+            .en: "Paid with bonuses"
+        ],
+        "bonus_after_delivery": [
+            .ru: "Бонусы после получения",
+            .kk: "Алғаннан кейінгі бонустар",
+            .en: "Bonuses after receipt"
+        ],
+        "bonus_rules": [
+            .ru: "Начисляем %@ от суммы заказа. Бонусами можно оплатить до %@ заказа. Сгорают через %ld дней без заказов здесь.",
+            .kk: "Тапсырыс сомасының %@ есептейміз. Бонуспен тапсырыстың %@ дейін төлеуге болады. Мұнда %ld күн тапсырыс болмаса, күйіп кетеді.",
+            .en: "We credit %@ of the order total. Bonuses can cover up to %@ of an order. They expire after %ld days without orders here."
+        ],
+        "my_bonuses": [
+            .ru: "Мои бонусы",
+            .kk: "Менің бонустарым",
+            .en: "My bonuses"
+        ],
+        "bonus_explainer": [
+            .ru: "У каждого заведения своя бонусная программа. Бонусы, накопленные в заведении, можно потратить только в нём же. 1 бонус = 1 ₸.",
+            .kk: "Әр мекеменің өз бонустық бағдарламасы бар. Мекемеде жиналған бонустарды тек сол жерде жұмсауға болады. 1 бонус = 1 ₸.",
+            .en: "Every venue runs its own bonus program. Bonuses earned at a venue can be spent only there. 1 bonus = 1 ₸."
+        ],
+        "bonus_empty": [
+            .ru: "Бонусов пока нет",
+            .kk: "Әзірге бонус жоқ",
+            .en: "No bonuses yet"
+        ],
+        "bonus_empty_hint": [
+            .ru: "Заказывайте в заведениях с отметкой 🎁 — бонусы начислятся после получения заказа",
+            .kk: "🎁 белгісі бар мекемелерден тапсырыс беріңіз — бонустар тапсырысты алғаннан кейін есептеледі",
+            .en: "Order from venues marked 🎁 — bonuses are credited once you get the order"
+        ],
+        "bonus_pending": [
+            .ru: "+%@ начислится после получения заказа",
+            .kk: "+%@ тапсырысты алғаннан кейін есептеледі",
+            .en: "+%@ will be credited once you get the order"
+        ],
+        "bonus_paused": [
+            .ru: "Заведение приостановило начисление, но накопленные бонусы можно потратить",
+            .kk: "Мекеме есептеуді тоқтатты, бірақ жиналған бонустарды жұмсауға болады",
+            .en: "The venue paused new bonuses, but you can still spend what you have"
+        ],
+        "bonus_expires": [
+            .ru: "Сгорят %@, если не будет заказов",
+            .kk: "Тапсырыс болмаса, %@ күйеді",
+            .en: "Expire on %@ without new orders"
+        ],
+        "bonus_card_title": [
+            .ru: "%@ бонусами с каждого заказа",
+            .kk: "Әр тапсырыстан %@ бонус",
+            .en: "%@ back in bonuses on every order"
+        ],
+        "bonus_card_balance_title": [
+            .ru: "У вас %@ бонусов",
+            .kk: "Сізде %@ бонус",
+            .en: "You have %@ in bonuses"
+        ],
+        "bonus_card_sub": [
+            .ru: "Оплачивайте ими до %@ заказа · подробнее",
+            .kk: "Тапсырыстың %@ дейін төлеңіз · толығырақ",
+            .en: "Pay up to %@ of an order with them · details"
+        ],
+        "bonus_card_sub_balance": [
+            .ru: "У вас %@ · оплата бонусами до %@ заказа",
+            .kk: "Сізде %@ · бонуспен тапсырыстың %@ дейін",
+            .en: "You have %@ · pay up to %@ of an order"
+        ],
+        "bonus_sheet_title": [
+            .ru: "Бонусная программа",
+            .kk: "Бонустық бағдарлама",
+            .en: "Bonus program"
+        ],
+        "bonus_step_earn": [
+            .ru: "Заказывайте — %@ от суммы вернётся бонусами после получения заказа",
+            .kk: "Тапсырыс беріңіз — сомасының %@ тапсырысты алғаннан кейін бонус болып қайтады",
+            .en: "Order — %@ of the total comes back as bonuses once you get the order"
+        ],
+        "bonus_step_spend": [
+            .ru: "Оплачивайте бонусами до %@ следующих заказов",
+            .kk: "Келесі тапсырыстардың %@ дейін бонуспен төлеңіз",
+            .en: "Pay up to %@ of your next orders with bonuses"
+        ],
+        "bonus_step_expire": [
+            .ru: "Бонусы действуют %ld дней после последнего заказа и тратятся только в этом заведении",
+            .kk: "Бонустар соңғы тапсырыстан кейін %ld күн жарамды және тек осы мекемеде жұмсалады",
+            .en: "Bonuses last %ld days after your last order and can be spent only at this venue"
+        ],
+        "bonus_rate": [
+            .ru: "1 бонус = 1 ₸",
+            .kk: "1 бонус = 1 ₸",
+            .en: "1 bonus = 1 ₸"
+        ],
+        "bonus_got_it": [
+            .ru: "Понятно",
+            .kk: "Түсінікті",
+            .en: "Got it"
+        ],
+        "cart_switch_title": [
+            .ru: "Начать новую корзину?",
+            .kk: "Жаңа себет бастау керек пе?",
+            .en: "Start a new cart?"
+        ],
+        "cart_switch_message": [
+            .ru: "В корзине блюда из «%@». Заказ можно оформить только из одного заведения — чтобы добавить блюдо из «%@», корзину нужно очистить.",
+            .kk: "Себетте «%@» тағамдары бар. Тапсырыс тек бір мекемеден беріледі — «%@» тағамын қосу үшін себетті тазалау керек.",
+            .en: "Your cart has dishes from “%@”. An order can come from one venue only — to add a dish from “%@”, the cart has to be cleared."
+        ],
+        "cart_switch_confirm": [
+            .ru: "Очистить и добавить",
+            .kk: "Тазалап, қосу",
+            .en: "Clear and add"
+        ],
+        "dish_badge_popular": [
+            .ru: "Популярное",
+            .kk: "Танымал",
+            .en: "Popular"
+        ],
+        "dish_show_more": [
+            .ru: "Всё описание",
+            .kk: "Толық сипаттама",
+            .en: "Show more"
+        ],
+        "dish_show_less": [
+            .ru: "Свернуть",
+            .kk: "Жию",
+            .en: "Show less"
+        ],
+        "you_may_like": [
+            .ru: "Вам может понравиться",
+            .kk: "Сізге ұнауы мүмкін",
+            .en: "You may also like"
+        ],
+        "dish_add": [
+            .ru: "Добавить",
+            .kk: "Қосу",
+            .en: "Add"
+        ],
+        "dish_choose_options": [
+            .ru: "Выберите опции",
+            .kk: "Опцияларды таңдаңыз",
+            .en: "Choose options"
+        ],
+        "perk_my_bonuses": [
+            .ru: "Мои бонусы",
+            .kk: "Менің бонустарым",
+            .en: "My bonuses"
+        ],
+        "perk_cashback": [
+            .ru: "Кэшбэк",
+            .kk: "Кэшбэк",
+            .en: "Cashback"
+        ],
+        "perk_discounts": [
+            .ru: "Скидки",
+            .kk: "Жеңілдік",
+            .en: "Discounts"
+        ],
+        "perk_pay_hint": [
+            .ru: "Бонусами можно оплатить до %@ заказа · как это работает",
+            .kk: "Бонуспен тапсырыстың %@ дейін төлеуге болады · қалай жұмыс істейді",
+            .en: "Bonuses can cover up to %@ of an order · how it works"
         ]
     ]
 }

@@ -20,6 +20,20 @@ Standalone REST API backend for the **FangApp** food ordering, kitchen display (
 
 ---
 
+## 🗄️ Lowlight catalog (venues, menus, categories)
+
+All catalog data lives in PostgreSQL 16 — the iOS/Android apps contain none of it.
+
+- Database image: `db/Dockerfile` (`lowlight-postgres:16`), started by `docker compose up -d --build`
+  together with Redis and the backend (compose project `lowlight`, Postgres on host port 5434).
+- Schema + data: Flyway migrations `V35__app_catalog_fields.sql` (fields the apps need) and
+  `V36__seed_app_catalog.sql` (8 home categories, 39 venues, 391 dishes). Add or change venues and
+  menus with new migrations (or directly in the DB); the apps pick it up on next launch.
+- Photos: `src/main/resources/static/catalog/*`, served at `/catalog/<file>`.
+- API for the apps: `GET /api/v1/catalog` (public) — categories and every venue (rows with
+  `restaurants.app_key`) with its menu sections and dishes.
+- Apps call `http://localhost:8081` (iOS simulator) / `http://10.0.2.2:8081` (Android emulator).
+
 ## 🚀 Deployment & Running
 
 ### 1. Run with Docker Compose (Recommended for local / VPS)

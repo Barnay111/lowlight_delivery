@@ -62,6 +62,25 @@ struct FoodMenuItem: Identifiable, Hashable, Codable {
     let imageUrl: String
     let isPopular: Bool
     let preparationTime: Int?
+    /// Venue's own menu section ("Комбо", "Донеры"…); nil = grouped by the shared food categories
+    var sectionRu: String? = nil
+    var sectionKk: String? = nil
+    var sectionEn: String? = nil
+    /// Portion size as printed on the venue's menu ("547 г", "500 мл")
+    var weight: String? = nil
+    /// App-side personalization options apply (off for venues with their own real menu)
+    var optionsEnabled: Bool = false
+
+    var section: String? {
+        switch LocalizationManager.shared.currentLanguage {
+        case .kk: return sectionKk ?? sectionRu
+        case .ru: return sectionRu
+        case .en: return sectionEn ?? sectionRu
+        }
+    }
+
+    /// Dish has no reviews yet
+    var isNew: Bool { reviewsCount == 0 }
     
     var name: String {
         switch LocalizationManager.shared.currentLanguage {
@@ -90,6 +109,51 @@ struct FoodMenuItem: Identifiable, Hashable, Codable {
 }
 
 // MARK: - Restaurant Model
+/// One day of a venue's schedule; dayOfWeek 0 = Sunday … 6 = Saturday, times "HH:mm"
+struct WorkingDay: Hashable, Codable {
+    let dayOfWeek: Int
+    let open: String?
+    let close: String?
+    let dayOff: Bool
+}
+
+// MARK: - Venue bonus program
+/// The venue's own bonus program (it funds it; the platform only runs it). Bonuses earned at a
+/// venue are spent only at that venue. Rules come from the catalog; nil = venue has no program.
+struct VenueLoyalty: Hashable, Codable {
+    /// Share of the food total credited after delivery, e.g. 5 = 5%
+    let accrualPercent: Double
+    /// Max share of the food total payable with bonuses
+    let maxRedeemPercent: Double
+    /// Balance burns after this many days without an order at the venue
+    let inactivityExpiryDays: Int
+
+    /// Whole tenge, rounded down, same as the server
+    func bonusToEarn(itemsTotal: Double, bonusSpent: Double = 0) -> Double {
+        (max(0, itemsTotal - bonusSpent) * accrualPercent / 100).rounded(.down)
+    }
+
+    func maxRedeemable(itemsTotal: Double, balance: Double) -> Double {
+        min(balance, (itemsTotal * maxRedeemPercent / 100).rounded(.down))
+    }
+}
+
+/// GET /api/v1/loyalty/balances — one row per venue where the client has bonuses
+struct LoyaltyBalance: Identifiable, Hashable, Codable {
+    var id: String { restaurantId }
+    let restaurantId: String
+    /// Matches Restaurant.id (catalog app key)
+    let venueKey: String?
+    let restaurantName: String?
+    let balance: Double
+    /// ISO-8601; nil when the venue has no rules
+    let expiresAt: String?
+    /// false = venue paused its program; the balance can still be spent
+    let accruing: Bool
+    let accrualPercent: Double?
+    let maxRedeemPercent: Double?
+}
+
 struct Restaurant: Identifiable, Hashable, Codable {
     let id: String
     let name: String
@@ -97,7 +161,6 @@ struct Restaurant: Identifiable, Hashable, Codable {
     let reviewsCount: Int
     let deliveryTimeMin: Int
     let deliveryTimeMax: Int
-    let priceCategory: String
     let cuisineTypeRu: String
     let cuisineTypeKk: String
     let cuisineTypeEn: String
@@ -110,6 +173,41 @@ struct Restaurant: Identifiable, Hashable, Codable {
     let isOpen: Bool
     let tags: [String]
     let menuItems: [FoodMenuItem]
+    /// Database id on the backend (orders)
+    var backendId: String? = nil
+    /// Venue phone and weekly hours as entered on the backend; nil/empty when not filled in
+    var phone: String? = nil
+    var workingHours: [WorkingDay]? = nil
+    /// Venue bonus program; nil when the venue has none
+    var loyalty: VenueLoyalty? = nil
+    /// false: the venue has no couriers of its own, so pickup only. nil (older data) = delivers
+    var deliveryEnabled: Bool? = nil
+    /// Delivery is carried by the venue's own courier, not by Lowlight
+    var deliveryByVenue: Bool? = nil
+
+    var canDeliver: Bool { deliveryEnabled ?? true }
+
+    /// "Ежедневно 09:00 – 22:00", or one line per day (Mon…Sun); nil when hours are not filled in
+    var workingHoursDisplay: String? {
+        guard let days = workingHours, !days.isEmpty else { return nil }
+        let lang = LocalizationManager.shared.currentLanguage
+        func range(_ d: WorkingDay) -> String {
+            if d.dayOff || d.open == nil || d.close == nil {
+                return lang == .en ? "closed" : (lang == .kk ? "демалыс" : "выходной")
+            }
+            return "\(d.open!) – \(d.close!)"
+        }
+        let byDay = Dictionary(days.map { ($0.dayOfWeek, $0) }, uniquingKeysWith: { a, _ in a })
+        if byDay.count == 7, Set(days.map(range)).count == 1, let first = days.first {
+            let daily = lang == .en ? "Daily" : (lang == .kk ? "Күн сайын" : "Ежедневно")
+            return "\(daily) \(range(first))"
+        }
+        let names: [String] = lang == .en ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+            : lang == .kk ? ["Жс", "Дс", "Сс", "Ср", "Бс", "Жм", "Сн"]
+            : ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"]
+        return [1, 2, 3, 4, 5, 6, 0].compactMap { i in byDay[i].map { "\(names[i])  \(range($0))" } }
+            .joined(separator: "\n")
+    }
     
     var cuisineType: String {
         switch LocalizationManager.shared.currentLanguage {
@@ -138,15 +236,25 @@ struct Restaurant: Identifiable, Hashable, Codable {
     }
     
     func timeDisplay(for type: OrderType) -> String {
-        type == .delivery ? deliveryTimeDisplay : pickupTimeDisplay
+        if type == .delivery && !canDeliver { return tr("pickup_only") }
+        return type == .delivery ? deliveryTimeDisplay : pickupTimeDisplay
     }
     
+    /// Biggest dish discount on the menu, e.g. 22 for −22%; nil when nothing is discounted
+    var maxDiscountPercent: Int? {
+        let best = menuItems.compactMap { item -> Double? in
+            guard let original = item.originalPrice, original > item.price else { return nil }
+            return (1 - item.price / original) * 100
+        }.max()
+        return best.map { Int($0.rounded()) }
+    }
+
     var cuisineAndPriceDisplay: String {
         cuisineType
     }
     
     var formattedRating: String {
-        String(format: "%.1f", rating)
+        reviewsCount == 0 ? tr("new_badge") : String(format: "%.1f", rating)
     }
     
     var formattedReviewsCount: String {
@@ -178,7 +286,7 @@ struct CartItem: Identifiable, Hashable {
     
     /// Dish price + option surcharges
     var unitPrice: Double {
-        menuItem.price + options.reduce(0) { $0 + $1.price }
+        menuItem.price + options.reduce(0) { $0 + $1.totalPrice }
     }
     
     var totalItemPrice: Double {
@@ -252,6 +360,12 @@ struct PlacedOrder: Identifiable, Codable {
     let status: String
     let createdAt: Date
     let estimatedDeliveryTime: String
+    /// Venue bonuses spent on this order (already subtracted from total)
+    var bonusSpent: Double? = nil
+    /// Venue bonuses that will be credited once the order is delivered
+    var bonusToEarn: Double? = nil
+    /// true = the backend accepted the order (its bonuses live on the server, not in the local ledger)
+    var isOnServer: Bool? = nil
 }
 
 // MARK: - Order Type (Delivery / Pickup)

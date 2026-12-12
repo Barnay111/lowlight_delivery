@@ -1,0 +1,378 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0E8AB514B9E0200B2B00994B /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = E355B0CEF2FB01E976FD4C31 /* Models.swift */; };
+		32AE2F622875E17B357FF945 /* OrdersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2324DC19BCC1C5D8C921B159 /* OrdersView.swift */; };
+		3FDA7C5D5C9943FCBF0CF4DF /* Chime.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0E573887BCB3AAD00F3543 /* Chime.swift */; };
+		6024B05A848DB014BBE0A1B6 /* Backend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FF403786E05F558E8714063 /* Backend.swift */; };
+		7221B26617936A5A38013090 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B580192E217160A460199CA /* LoginView.swift */; };
+		89A206C3E243EA340A355149 /* CourierApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA1B2E15C40C485464CD6A22 /* CourierApp.swift */; };
+		9132205390EA6B0BF12C9266 /* Stores.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5760E746146B3905866D83F8 /* Stores.swift */; };
+		9F0E398FF0CA5B248B946CE9 /* DemoBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30C5266564F73A3DD92B1264 /* DemoBackend.swift */; };
+		C11026F077072A2DDA5A6FCB /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A0AF3AC3CDAE5DFFDD7775E /* Theme.swift */; };
+		E72BABE599D41A73F86C5BDB /* EarningsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DC78733F84F55D441A79F45 /* EarningsView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		0B580192E217160A460199CA /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
+		0C3403607DD05E98DAB9AD1D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		0DC78733F84F55D441A79F45 /* EarningsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EarningsView.swift; sourceTree = "<group>"; };
+		1FF403786E05F558E8714063 /* Backend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Backend.swift; sourceTree = "<group>"; };
+		2324DC19BCC1C5D8C921B159 /* OrdersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrdersView.swift; sourceTree = "<group>"; };
+		30C5266564F73A3DD92B1264 /* DemoBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoBackend.swift; sourceTree = "<group>"; };
+		5760E746146B3905866D83F8 /* Stores.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stores.swift; sourceTree = "<group>"; };
+		638495B8394EB9D0F5027A10 /* LowlightCourier.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = LowlightCourier.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8A0AF3AC3CDAE5DFFDD7775E /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		BF0E573887BCB3AAD00F3543 /* Chime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chime.swift; sourceTree = "<group>"; };
+		E355B0CEF2FB01E976FD4C31 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		EA1B2E15C40C485464CD6A22 /* CourierApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourierApp.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		02F0C75A1375AFD800580331 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				EA1B2E15C40C485464CD6A22 /* CourierApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		282F2CFA4B35CBE812CBD41D /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				638495B8394EB9D0F5027A10 /* LowlightCourier.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		9231CBBFFD5E6067A7E1EE29 /* Theme */ = {
+			isa = PBXGroup;
+			children = (
+				8A0AF3AC3CDAE5DFFDD7775E /* Theme.swift */,
+			);
+			path = Theme;
+			sourceTree = "<group>";
+		};
+		A2D8C6806A1EDD5CB8DB0156 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				0DC78733F84F55D441A79F45 /* EarningsView.swift */,
+				0B580192E217160A460199CA /* LoginView.swift */,
+				2324DC19BCC1C5D8C921B159 /* OrdersView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		BBAECB8FCFDB88E77C5595EE /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				E355B0CEF2FB01E976FD4C31 /* Models.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		C190102DFA64E17553745D0F /* LowlightCourier */ = {
+			isa = PBXGroup;
+			children = (
+				0C3403607DD05E98DAB9AD1D /* Info.plist */,
+				02F0C75A1375AFD800580331 /* App */,
+				BBAECB8FCFDB88E77C5595EE /* Models */,
+				FB44CDB850A0AB3DF3E81B63 /* Services */,
+				9231CBBFFD5E6067A7E1EE29 /* Theme */,
+				A2D8C6806A1EDD5CB8DB0156 /* Views */,
+			);
+			path = LowlightCourier;
+			sourceTree = "<group>";
+		};
+		F3493CC7927C4AED9D95C055 = {
+			isa = PBXGroup;
+			children = (
+				C190102DFA64E17553745D0F /* LowlightCourier */,
+				282F2CFA4B35CBE812CBD41D /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		FB44CDB850A0AB3DF3E81B63 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				1FF403786E05F558E8714063 /* Backend.swift */,
+				BF0E573887BCB3AAD00F3543 /* Chime.swift */,
+				30C5266564F73A3DD92B1264 /* DemoBackend.swift */,
+				5760E746146B3905866D83F8 /* Stores.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		6DF3F8BBA395E4CFD2F6076E /* LowlightCourier */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3800725784217E536220D189 /* Build configuration list for PBXNativeTarget "LowlightCourier" */;
+			buildPhases = (
+				DC353EBCCAE6DB640B83A8D1 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LowlightCourier;
+			packageProductDependencies = (
+			);
+			productName = LowlightCourier;
+			productReference = 638495B8394EB9D0F5027A10 /* LowlightCourier.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		25A833B00A2CC0245C8B7C34 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 6BD65F990DFF8E79DE1D95F5 /* Build configuration list for PBXProject "LowlightCourier" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = F3493CC7927C4AED9D95C055;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 282F2CFA4B35CBE812CBD41D /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				6DF3F8BBA395E4CFD2F6076E /* LowlightCourier */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		DC353EBCCAE6DB640B83A8D1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6024B05A848DB014BBE0A1B6 /* Backend.swift in Sources */,
+				3FDA7C5D5C9943FCBF0CF4DF /* Chime.swift in Sources */,
+				89A206C3E243EA340A355149 /* CourierApp.swift in Sources */,
+				9F0E398FF0CA5B248B946CE9 /* DemoBackend.swift in Sources */,
+				E72BABE599D41A73F86C5BDB /* EarningsView.swift in Sources */,
+				7221B26617936A5A38013090 /* LoginView.swift in Sources */,
+				0E8AB514B9E0200B2B00994B /* Models.swift in Sources */,
+				32AE2F622875E17B357FF945 /* OrdersView.swift in Sources */,
+				9132205390EA6B0BF12C9266 /* Stores.swift in Sources */,
+				C11026F077072A2DDA5A6FCB /* Theme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		AAF4F5101636E7A40F9AE907 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LowlightCourier/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Lowlight Courier";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Чтобы предлагать заказы рядом с вами и показывать клиенту, где курьер";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = kz.fangapp.courier;
+				PRODUCT_NAME = LowlightCourier;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		BD91208CC2ED38AE4A3FF1B0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LowlightCourier/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Lowlight Courier";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Чтобы предлагать заказы рядом с вами и показывать клиенту, где курьер";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = kz.fangapp.courier;
+				PRODUCT_NAME = LowlightCourier;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		E40CD193570B1B1B71B8FA57 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		EF58163F7E3A34764F957C10 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		3800725784217E536220D189 /* Build configuration list for PBXNativeTarget "LowlightCourier" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AAF4F5101636E7A40F9AE907 /* Debug */,
+				BD91208CC2ED38AE4A3FF1B0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6BD65F990DFF8E79DE1D95F5 /* Build configuration list for PBXProject "LowlightCourier" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EF58163F7E3A34764F957C10 /* Debug */,
+				E40CD193570B1B1B71B8FA57 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 25A833B00A2CC0245C8B7C34 /* Project object */;
+}

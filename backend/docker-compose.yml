@@ -1,14 +1,19 @@
+# Separate project name so it never clashes with other local compose stacks
+name: lowlight
+
 services:
   postgres:
-    image: postgres:16-alpine
+    build: ./db
+    image: lowlight-postgres:16
+    container_name: lowlight-postgres
     environment:
       POSTGRES_DB: ${DB_NAME}
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "5433:5432"
+      - "5434:5432"
     volumes:
-      - fang-postgres-data:/var/lib/postgresql/data
+      - lowlight-postgres-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
       interval: 5s
@@ -17,8 +22,9 @@ services:
 
   redis:
     image: redis:7-alpine
+    container_name: lowlight-redis
     ports:
-      - "6380:6379"
+      - "6381:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -27,6 +33,8 @@ services:
 
   backend:
     build: .
+    image: lowlight-backend
+    container_name: lowlight-backend
     depends_on:
       postgres:
         condition: service_healthy
@@ -62,8 +70,8 @@ services:
       # they survive `docker compose up --build` and are inspectable from the host.
       - ./uploads:/app/uploads
     ports:
-      - "8090:8081"
-      - "8091:8081"
+      # Apps use http://localhost:8081 (iOS simulator) / http://10.0.2.2:8081 (Android emulator)
+      - "8081:8081"
 
 volumes:
-  fang-postgres-data:
+  lowlight-postgres-data:

@@ -1,10 +1,12 @@
 package kz.fangapp.delivery.ui.screens
 
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -14,6 +16,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -29,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kz.fangapp.delivery.data.model.FoodCategory
 import kz.fangapp.delivery.data.model.Restaurant
-import kz.fangapp.delivery.data.repository.MockData
 import kz.fangapp.delivery.data.state.*
 import kz.fangapp.delivery.ui.components.*
 import kz.fangapp.delivery.ui.theme.*
@@ -42,8 +44,11 @@ fun HomeScreen(
 ) {
     val lang by LocalizationManager.currentLanguage.collectAsState()
     var selectedCategoryId by remember { mutableStateOf<String?>(null) }
-    val restaurants = remember { MockData.restaurants }
-    val categories = remember { MockData.categories }
+    // Catalog comes from the backend (PostgreSQL); see CatalogStore
+    val restaurants = CatalogStore.restaurants
+    val categories = CatalogStore.categories
+    val catalogStatus = CatalogStore.status
+    val scope = rememberCoroutineScope()
 
     LazyColumn(
         modifier = Modifier
@@ -252,6 +257,27 @@ fun HomeScreen(
             }
         }
 
+        if (restaurants.isEmpty()) {
+            item {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp, horizontal = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    if (catalogStatus == CatalogStore.Status.ERROR) {
+                        Text(text = tr("catalog_error"), fontSize = 15.sp, color = TextGray, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Button(
+                            onClick = { scope.launch { CatalogStore.refresh() } },
+                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryOrange),
+                            shape = RoundedCornerShape(14.dp)
+                        ) { Text(tr("retry_btn")) }
+                    } else {
+                        CircularProgressIndicator(color = PrimaryOrange)
+                    }
+                }
+            }
+        }
+
         items(restaurants) { rest ->
             RestaurantCard(restaurant = rest, onSelect = { onSelectRestaurant(rest) })
         }
@@ -288,10 +314,28 @@ fun RestaurantCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = restaurant.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextDark)
                 Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Star, contentDescription = null, tint = RatingGold, modifier = Modifier.size(13.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(text = restaurant.formattedRating, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                val loyalty = restaurant.loyalty?.takeIf { it.accrualPercent > 0 }
+                if (restaurant.reviewsCount > 0 || loyalty != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (restaurant.reviewsCount > 0) {
+                        Icon(Icons.Default.Star, contentDescription = null, tint = RatingGold, modifier = Modifier.size(13.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(text = restaurant.formattedRating, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+                    if (loyalty != null) {
+                        // Venue's own bonus program: "+5%"
+                        Row(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(PrimaryOrange.copy(alpha = 0.1f))
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.CardGiftcard, contentDescription = null, tint = PrimaryOrange, modifier = Modifier.size(11.dp))
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text(text = "+${bonusPercent(loyalty.accrualPercent)}", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = PrimaryOrange)
+                        }
+                    }
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {

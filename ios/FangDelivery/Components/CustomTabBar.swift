@@ -82,7 +82,8 @@ struct CustomTabBar: View {
 
 // MARK: - Main Tab View Container
 struct MainTabView: View {
-    @State private var selectedTab: AppTab = .home
+    // Debug launch argument `-appTab 2` opens a tab directly (screenshots)
+    @State private var selectedTab: AppTab = AppTab(rawValue: UserDefaults.standard.integer(forKey: "appTab")) ?? .home
     @ObservedObject var localizationManager = LocalizationManager.shared
     
     var body: some View {

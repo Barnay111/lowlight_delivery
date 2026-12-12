@@ -23,7 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kz.fangapp.delivery.data.model.Restaurant
-import kz.fangapp.delivery.data.repository.MockData
+import kz.fangapp.delivery.data.state.CatalogStore
 import kz.fangapp.delivery.data.state.LocalizationManager
 import kz.fangapp.delivery.data.state.tr
 import kz.fangapp.delivery.ui.components.SearchBarView
@@ -100,7 +100,7 @@ fun SearchDiscoveryScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedCuisine by remember { mutableStateOf(CuisineFilter.ALL) }
     var selectedSortIndex by remember { mutableStateOf(0) }
-    val allRestaurants = remember { MockData.restaurants }
+    val allRestaurants = CatalogStore.restaurants
 
     val sortOptions = listOf(
         Pair("filter_all", "⭐️"),

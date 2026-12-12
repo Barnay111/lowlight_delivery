@@ -38,7 +38,11 @@ import androidx.compose.ui.unit.sp
 import kz.fangapp.delivery.data.model.Restaurant
 import kz.fangapp.delivery.data.state.AuthManager
 import kz.fangapp.delivery.data.state.CartManager
+import kz.fangapp.delivery.data.state.CatalogStore
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import kz.fangapp.delivery.data.state.LocalizationManager
+import kz.fangapp.delivery.data.state.LoyaltyManager
 import kz.fangapp.delivery.data.state.SavedCardsManager
 import kz.fangapp.delivery.data.state.tr
 import kz.fangapp.delivery.ui.screens.*
@@ -57,6 +61,7 @@ sealed class ScreenDestination {
     data class RestaurantDetail(val restaurant: Restaurant) : ScreenDestination()
     object Checkout : ScreenDestination()
     object PaymentMethods : ScreenDestination()
+    object Bonuses : ScreenDestination()
     /** Map address picker; returns to [back] when closed */
     data class MapPicker(val back: ScreenDestination) : ScreenDestination()
 }
@@ -66,6 +71,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         SavedCardsManager.init(this)
         AuthManager.init(this)
+        CatalogStore.init(this)
+        LoyaltyManager.init(this)
+        lifecycleScope.launch {
+            CatalogStore.refresh()
+            LoyaltyManager.refresh()
+        }
         setContent {
             FangDeliveryTheme {
                 Surface(
@@ -136,6 +147,9 @@ fun FangAppRoot() {
                 is ScreenDestination.PaymentMethods -> {
                     PaymentMethodsScreen(onBack = { destination = ScreenDestination.Main })
                 }
+                is ScreenDestination.Bonuses -> {
+                    BonusesScreen(onBack = { destination = ScreenDestination.Main })
+                }
                 is ScreenDestination.MapPicker -> {
                     MapAddressPicker(
                         onCancel = { destination = dest.back },
@@ -180,6 +194,7 @@ fun FangAppRoot() {
                         AppTab.PROFILE -> {
                             ProfileScreen(
                                 onOpenPaymentMethods = { destination = ScreenDestination.PaymentMethods },
+                                onOpenBonuses = { destination = ScreenDestination.Bonuses },
                                 onPickAddress = { destination = ScreenDestination.MapPicker(back = ScreenDestination.Main) }
                             )
                         }

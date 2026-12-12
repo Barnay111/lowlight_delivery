@@ -69,6 +69,7 @@ type Restaurant struct {
 	ModerationStatus        string
 	RequisitesURL           *string
 	DeliveryEnabled         bool
+	OwnCouriers             bool // the venue delivers with its own couriers
 	PickupEnabled           bool
 	BookingEnabled          bool
 	CertificatesEnabled     bool
@@ -189,6 +190,8 @@ type Order struct {
 	SmallOrderFee       decimal.Decimal
 	SurgeMultiplier     decimal.Decimal
 	CourierFee          *decimal.Decimal
+	TableID             *uuid.UUID // dine_in only: the table the QR code was scanned at
+	TableNumber         *string    // snapshot, so a renamed table does not confuse the waiter
 	CreatedAt           time.Time
 	UpdatedAt           time.Time
 
@@ -224,6 +227,7 @@ type RestaurantTable struct {
 	TableNumber string
 	Capacity    int32
 	Active      bool
+	QRToken     string
 }
 
 type Reservation struct {

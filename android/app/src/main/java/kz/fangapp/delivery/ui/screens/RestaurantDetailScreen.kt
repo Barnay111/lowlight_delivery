@@ -1,6 +1,7 @@
 package kz.fangapp.delivery.ui.screens
 
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -49,19 +50,8 @@ import kotlinx.coroutines.launch
 import kz.fangapp.delivery.data.model.FoodMenuItem
 import kz.fangapp.delivery.data.model.Restaurant
 import kz.fangapp.delivery.data.model.formatTenge
-import kz.fangapp.delivery.data.repository.MockData
 import kz.fangapp.delivery.data.state.*
 import kz.fangapp.delivery.ui.theme.*
-
-/** Cover image with a soft curved bottom edge */
-private val CurvedBottomShape = GenericShape { size, _ ->
-    val curve = 44f
-    moveTo(0f, 0f)
-    lineTo(size.width, 0f)
-    lineTo(size.width, size.height - curve)
-    quadraticBezierTo(size.width / 2f, size.height + curve * 0.6f, 0f, size.height - curve)
-    close()
-}
 
 private data class MenuSection(val id: String, val title: String, val items: List<FoodMenuItem>)
 
@@ -88,40 +78,28 @@ fun RestaurantDetailScreen(
 
     val sections = remember(restaurant, menuQuery, lang) {
         val q = menuQuery.trim()
-        MockData.categories.mapNotNull { cat ->
-            val items = restaurant.menuItems.filter {
-                it.categoryId == cat.id && (q.isEmpty() || it.name.contains(q, true) || it.description.contains(q, true))
-            }
-            if (items.isEmpty()) null else MenuSection(cat.id, cat.name, items)
-        } + run {
-            // Dishes whose category is not in the shared list
-            val known = MockData.categories.map { it.id }.toSet()
-            val rest = restaurant.menuItems.filter {
-                it.categoryId !in known && (q.isEmpty() || it.name.contains(q, true))
-            }
-            if (rest.isEmpty()) emptyList() else listOf(MenuSection("other", tr("all_category"), rest))
-        }
-    }
-    val recommended = remember(restaurant) {
-        val popular = restaurant.menuItems.filter { it.isPopular }
-        (popular.ifEmpty { restaurant.menuItems }).take(8)
+        // Sections come from the backend (the venue's own menu categories), in the venue's order
+        restaurant.menuItems
+            .filter { q.isEmpty() || it.name.contains(q, true) || it.description.contains(q, true) }
+            .groupBy { it.sectionRu ?: "—" }
+            .map { (key, items) -> MenuSection("sec_$key", items.first().section ?: tr("all_category"), items) }
     }
     val coverRes = remember(restaurant) {
-        restaurant.bannerResName.takeIf { !it.startsWith("logo_") }
-            ?: recommended.firstOrNull()?.imageResName
-            ?: restaurant.menuItems.firstOrNull()?.imageResName
+        restaurant.bannerResName.takeIf { it.isNotEmpty() && !kz.fangapp.delivery.ui.components.isLogoImage(it) }
+            ?: restaurant.menuItems.firstOrNull { it.isPopular && it.imageResName.isNotEmpty() }?.imageResName
+            ?: restaurant.menuItems.firstOrNull { it.imageResName.isNotEmpty() }?.imageResName
             ?: ""
     }
 
     // LazyColumn indexes: 0 hero, 1 header, 2 tabs, then menu content
     val fixedItems = 3
-    val menuHeaderItems = (if (isSearchingMenu) 1 else 0) + (if (menuQuery.isBlank() && recommended.isNotEmpty()) 1 else 0)
+    val menuHeaderItems = if (isSearchingMenu) 1 else 0
     val chipsIndex = fixedItems + menuHeaderItems
     val sectionIndexes = remember(sections, chipsIndex) {
         var idx = chipsIndex + 1
         sections.associate { sec ->
             val start = idx
-            idx += 1 + (sec.items.size + 1) / 2
+            idx += 1 + sec.items.size
             sec.id to start
         }
     }
@@ -150,210 +128,134 @@ fun RestaurantDetailScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 120.dp)
         ) {
-            // Hero: cover photo + logo tile
+            // Hero: full-bleed cover; a white rounded sheet edge overlaps its bottom
             item {
-                Box(modifier = Modifier.fillMaxWidth().height(264.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(230.dp)
-                            .clip(CurvedBottomShape)
-                            .background(Brush.verticalGradient(listOf(Color(0xFFFF8A50), PrimaryOrange)))
-                    ) {
-                        val coverId = rememberDrawableId(coverRes)
-                        if (coverId != 0) {
-                            Image(
-                                painter = painterResource(coverId),
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.35f), 0.5f to Color.Transparent))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(300.dp)
+                        .background(Brush.verticalGradient(listOf(Color(0xFFFF8A50), PrimaryOrange)))
+                ) {
+                    if (coverRes.isNotEmpty()) {
+                        kz.fangapp.delivery.ui.components.CatalogImage(
+                            src = coverRes,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
                         )
                     }
                     Box(
                         modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(start = 20.dp)
-                            .size(84.dp)
-                            .shadow(8.dp, RoundedCornerShape(20.dp))
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(Color.White),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        val logoId = rememberDrawableId(restaurant.imageResName)
-                        if (logoId != 0) {
-                            Image(
-                                painter = painterResource(logoId),
-                                contentDescription = null,
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier.fillMaxSize().padding(10.dp)
-                            )
-                        } else {
-                            Icon(Icons.Default.Restaurant, contentDescription = null, tint = PrimaryOrange, modifier = Modifier.size(30.dp))
-                        }
-                    }
+                            .fillMaxSize()
+                            .background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.35f), 0.5f to Color.Transparent))
+                    )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(28.dp)
+                            .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                            .background(CardWhite)
+                    )
                 }
             }
 
-            // Title, delivery/pickup, stats, status
+            // Centered header: name · ★ rating (reviews)  🛵 time · cuisine · delivery fee
             item {
-                Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 18.dp)) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 0.dp, bottom = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = restaurant.name,
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TextDark,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = restaurant.name,
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = TextDark,
-                            maxLines = 2,
-                            lineHeight = 32.sp,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFFF2F3F5))
-                                .clickable { selectedTab = 2 },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = TextDark)
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OrderType.values().forEach { type ->
-                            val isOn = orderType == type
-                            Row(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(54.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(if (isOn) PrimaryOrangeLight else Color.White)
-                                    .border(if (isOn) 2.dp else 1.5.dp, if (isOn) PrimaryOrange else DividerGray, RoundedCornerShape(14.dp))
-                                    .clickable { CartManager.orderType.value = type }
-                                    .padding(horizontal = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    if (type == OrderType.DELIVERY) Icons.Outlined.DeliveryDining else Icons.Outlined.DirectionsWalk,
-                                    contentDescription = null,
-                                    tint = if (isOn) TextDark else TextGray,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(
-                                    text = type.title,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (isOn) TextDark else TextGray,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(18.dp))
-
-                    Row(verticalAlignment = Alignment.Top) {
-                        InfoStat(
-                            icon = Icons.Default.ThumbUp,
-                            tint = DiscountGreen,
-                            title = "${Math.round(restaurant.rating / 5 * 100)}% (${restaurant.formattedReviewsCount})"
-                        ) {
+                        if (restaurant.reviewsCount > 0) {
+                            Icon(Icons.Default.Star, contentDescription = null, tint = RatingGold, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
                             Text(
-                                text = tr("reviews_link"),
+                                text = "${restaurant.formattedRating}  (${restaurant.formattedReviewsCount})",
                                 fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = PrimaryOrange,
-                                textDecoration = TextDecoration.Underline,
-                                modifier = Modifier.clickable { selectedTab = 1 }
-                            )
-                        }
-                        InfoStat(icon = Icons.Default.Schedule, tint = RatingGold, title = restaurant.deliveryTimeDisplay) {
-                            Text(
-                                text = if (orderType == OrderType.DELIVERY) tr("delivery_time_label") else tr("order_type_pickup"),
-                                fontSize = 13.sp,
                                 color = TextGray
                             )
+                            Spacer(modifier = Modifier.width(18.dp))
                         }
-                        if (orderType == OrderType.DELIVERY) {
-                            InfoStat(icon = Icons.Default.DeliveryDining, tint = PrimaryOrange, title = formatTenge(CartManager.deliveryFee.value)) {
-                                Text(text = tr("delivery_fee"), fontSize = 13.sp, color = TextGray, maxLines = 1)
-                            }
-                        } else {
-                            InfoStat(icon = Icons.Default.Place, tint = PrimaryOrange, title = null) {
-                                Text(
-                                    text = restaurant.address,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = TextGray,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
+                        Icon(Icons.Default.DeliveryDining, contentDescription = null, tint = PrimaryOrange, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(text = restaurant.deliveryTimeDisplay, fontSize = 14.sp, color = TextGray)
+                    }
+                    Text(
+                        text = restaurant.cuisineAndPriceDisplay,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = TextDark,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    val bonusBalance = LoyaltyManager.balance(restaurant.id)
+                    if (restaurant.loyalty != null || bonusBalance > 0) {
+                        // "Бонусы 5% · у вас 1 250 ₸"; opens the Info tab with the rules
+                        Row(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(PrimaryOrange.copy(alpha = 0.1f))
+                                .clickable { selectedTab = 2 }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.CardGiftcard, contentDescription = null, tint = PrimaryOrange, modifier = Modifier.size(15.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            val label = restaurant.loyalty?.let { tr("bonus_badge").replace("{percent}", bonusPercent(it.accrualPercent)) }
+                                ?: tr("bonus_title")
+                            val yours = if (bonusBalance > 0) " · ${tr("bonus_yours")} ${formatTenge(bonusBalance)}" else ""
+                            Text(text = label + yours, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = PrimaryOrange)
                         }
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (!restaurant.isOpen) {
+                        Text(text = tr("closed_badge"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFB45309))
+                    } else if (!restaurant.deliveryEnabled) {
+                        Text(text = tr("pickup_only_hint"), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Color(0xFFB45309))
+                    } else {
                         Text(
-                            text = if (restaurant.isOpen) tr("open_badge_short") else tr("closed_badge"),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(if (restaurant.isOpen) DiscountGreen else Color(0xFF8B6914))
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                            text = "${tr("delivery_fee")}: ${deliveryFeeText(restaurant.deliveryFee)}",
+                            fontSize = 14.sp,
+                            color = TextGray
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "· ${restaurant.cuisineAndPriceDisplay}",
-                            fontSize = 15.sp,
-                            color = TextGray,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Text(text = "🚲 ${tr("venue_courier_note")}", fontSize = 13.sp, color = TextGray)
                     }
                 }
             }
 
-            // Tabs: Menu · Reviews · Info
+            // Tabs: Menu · Reviews · Info, evenly spread
             item {
-                Column {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(40.dp)
-                    ) {
-                        listOf("menu", "reviews", "info").forEachIndexed { index, key ->
-                            val isSelected = selectedTab == index
-                            Column(
-                                modifier = Modifier.width(IntrinsicSize.Max).clickable { selectedTab = index },
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text(
-                                    text = tr(key),
-                                    fontSize = 15.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) PrimaryOrange else TextGray
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(2.5.dp)
-                                        .background(if (isSelected) PrimaryOrange else Color.Transparent)
-                                )
-                            }
+                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                    listOf("menu", "reviews", "info").forEachIndexed { index, key ->
+                        val isSelected = selectedTab == index
+                        Column(
+                            modifier = Modifier.weight(1f).clickable { selectedTab = index },
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = tr(key),
+                                fontSize = 15.sp,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (isSelected) PrimaryOrange else TextDark
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .width(64.dp)
+                                    .height(2.5.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isSelected) PrimaryOrange else Color.Transparent)
+                            )
                         }
                     }
-                    HorizontalDivider(color = DividerGray)
                 }
             }
 
@@ -393,34 +295,6 @@ fun RestaurantDetailScreen(
                                         isSearchingMenu = false
                                     }
                                 )
-                            }
-                        }
-                    }
-
-                    if (menuQuery.isBlank() && recommended.isNotEmpty()) {
-                        item {
-                            Column(modifier = Modifier.padding(top = 18.dp)) {
-                                Text(
-                                    text = tr("recommended_for_you"),
-                                    fontSize = 22.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TextDark,
-                                    modifier = Modifier.padding(horizontal = 20.dp)
-                                )
-                                Spacer(modifier = Modifier.height(12.dp))
-                                LazyRow(
-                                    contentPadding = PaddingValues(horizontal = 20.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    items(recommended, key = { it.id }) { dish ->
-                                        DishCard(
-                                            item = dish,
-                                            modifier = Modifier.width(150.dp),
-                                            onOpen = { openedItem = dish },
-                                            onQuickAdd = { addQuick(dish) }
-                                        )
-                                    }
-                                }
                             }
                         }
                     }
@@ -475,28 +349,20 @@ fun RestaurantDetailScreen(
                         item(key = "sec_${sec.id}") {
                             Text(
                                 text = sec.title,
-                                fontSize = 22.sp,
+                                fontSize = 19.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TextDark,
                                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 12.dp)
                             )
                         }
-                        sec.items.chunked(2).forEachIndexed { rowIdx, pair ->
-                            item(key = "row_${sec.id}_$rowIdx") {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 18.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    pair.forEach { dish ->
-                                        DishCard(
-                                            item = dish,
-                                            modifier = Modifier.weight(1f),
-                                            onOpen = { openedItem = dish },
-                                            onQuickAdd = { addQuick(dish) }
-                                        )
-                                    }
-                                    if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
-                                }
+                        sec.items.forEach { dish ->
+                            item(key = "dish_${sec.id}_${dish.id}") {
+                                DishRow(
+                                    item = dish,
+                                    inCart = CartManager.countFor(dish.id),
+                                    onOpen = { openedItem = dish },
+                                    onAdd = { addQuick(dish) }
+                                )
                             }
                         }
                     }
@@ -506,17 +372,21 @@ fun RestaurantDetailScreen(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp, horizontal = 20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Star, contentDescription = null, tint = RatingGold, modifier = Modifier.size(28.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(text = restaurant.formattedRating, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = TextDark)
+                        if (restaurant.reviewsCount == 0) {
+                            Text(text = tr("no_reviews_yet"), fontSize = 14.sp, color = TextGray)
+                        } else {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Star, contentDescription = null, tint = RatingGold, modifier = Modifier.size(28.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(text = restaurant.formattedRating, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = TextDark)
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = String.format(tr("reviews_summary"), restaurant.reviewsCount, restaurant.formattedRating),
+                                fontSize = 14.sp,
+                                color = TextGray
+                            )
                         }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = String.format(tr("reviews_summary"), restaurant.reviewsCount, restaurant.formattedRating),
-                            fontSize = 14.sp,
-                            color = TextGray
-                        )
                     }
                 }
                 else -> item { InfoTabContent(restaurant = restaurant, lang = lang) }
@@ -629,28 +499,78 @@ fun RestaurantDetailScreen(
     }
 }
 
+/** Menu row: photo · name / price / rating · round orange "+" */
 @Composable
-private fun RowScope.InfoStat(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    tint: Color,
-    title: String?,
-    footer: @Composable () -> Unit
-) {
-    Column(
-        modifier = Modifier.weight(1f),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+private fun DishRow(item: FoodMenuItem, inCart: Int, onOpen: () -> Unit, onAdd: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen)
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            modifier = Modifier.size(46.dp).clip(CircleShape).background(tint.copy(alpha = 0.14f)),
+            modifier = Modifier
+                .size(104.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color(0xFFF2F3F5)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+            if (item.imageResName.isNotEmpty()) {
+                kz.fangapp.delivery.ui.components.CatalogImage(
+                    src = item.imageResName,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Icon(Icons.Default.Restaurant, contentDescription = null, tint = TextMuted, modifier = Modifier.size(26.dp))
+            }
         }
-        if (title != null) {
-            Text(text = title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TextDark, maxLines = 1)
+        Spacer(modifier = Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(text = item.name, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = TextDark, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(text = item.formattedPrice, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextDark)
+                item.formattedOriginalPrice?.let { old ->
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(text = old, fontSize = 12.sp, color = TextMuted, textDecoration = TextDecoration.LineThrough)
+                }
+            }
+            if (item.reviewsCount > 0) Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Star, contentDescription = null, tint = RatingGold, modifier = Modifier.size(14.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(text = String.format("%.1f", item.rating), fontSize = 13.sp, color = TextGray)
+            }
         }
-        footer()
+        Spacer(modifier = Modifier.width(8.dp))
+        Box {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(PrimaryOrange)
+                    .clickable(onClick = onAdd),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+            }
+            if (inCart > 0) {
+                Text(
+                    text = "$inCart",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PrimaryOrange,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 6.dp, y = (-6).dp)
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(Color.White)
+                        .border(1.5.dp, PrimaryOrange, CircleShape)
+                )
+            }
+        }
     }
 }
 
@@ -675,41 +595,52 @@ fun FloatingCircleButton(
 
 @Composable
 fun InfoTabContent(restaurant: Restaurant, lang: AppLanguage) {
+    val context = LocalContext.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. Address Card
-        InfoCard(
-            icon = Icons.Default.Place,
-            iconColor = PrimaryOrange,
-            title = tr("restaurant_address_title"),
-            mainText = restaurant.address,
-            subText = tr("restaurant_address_subtitle"),
-            badge = "3.2 км"
-        )
-
-        // 2. Working Hours Card
-        InfoCard(
-            icon = Icons.Default.Info,
-            iconColor = Color(0xFF00BA88),
-            title = tr("working_hours_title"),
-            mainText = if (lang == AppLanguage.KK) "Күн сайын: 10:00 – 23:30" else "Ежедневно: 10:00 – 23:30",
-            subText = tr("working_hours_subtitle"),
-            badge = tr("now_open_badge")
-        )
-
-        // 3. Contacts & Phone Card
-        InfoCard(
-            icon = Icons.Default.Phone,
-            iconColor = Color(0xFF2F80ED),
-            title = tr("contacts_title"),
-            mainText = "+7 (727) 355-12-12",
-            subText = tr("contacts_subtitle"),
-            badge = tr("support_badge")
-        )
+        if (restaurant.address.isNotEmpty()) {
+            InfoCard(
+                icon = Icons.Default.Place,
+                iconColor = PrimaryOrange,
+                title = tr("restaurant_address_title"),
+                mainText = restaurant.address,
+                actionIcon = Icons.Default.ArrowOutward
+            ) {
+                val q = Uri.encode("${restaurant.address}, ${restaurant.city}")
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://2gis.kz/search/$q")))
+            }
+        }
+        restaurant.workingHoursDisplay?.let { hours ->
+            InfoCard(
+                icon = Icons.Default.Schedule,
+                iconColor = Color(0xFF00BA88),
+                title = tr("working_hours_title"),
+                mainText = hours
+            )
+        }
+        restaurant.loyalty?.let { rules ->
+            InfoCard(
+                icon = Icons.Default.CardGiftcard,
+                iconColor = PrimaryOrange,
+                title = tr("bonus_title"),
+                mainText = bonusRulesText(rules)
+            )
+        }
+        restaurant.phone?.takeIf { it.isNotBlank() }?.let { phone ->
+            InfoCard(
+                icon = Icons.Default.Phone,
+                iconColor = Color(0xFF2F80ED),
+                title = tr("contacts_title"),
+                mainText = phone,
+                actionIcon = Icons.Default.Call
+            ) {
+                context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + phone.filter { it.isDigit() || it == '+' })))
+            }
+        }
     }
 }
 
@@ -719,58 +650,37 @@ fun InfoCard(
     iconColor: Color,
     title: String,
     mainText: String,
-    subText: String,
-    badge: String? = null
+    actionIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    onAction: (() -> Unit)? = null
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFF9FAFB)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xFFF9FAFB))
+            .border(1.dp, Color.Black.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
+            .padding(14.dp),
+        verticalAlignment = Alignment.Top
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .size(44.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(iconColor.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(iconColor.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(imageVector = icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(20.dp))
-                }
-
-                Spacer(modifier = Modifier.width(14.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(text = title, fontSize = 12.sp, color = TextGray)
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(text = mainText, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                }
-
-                if (badge != null) {
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(iconColor.copy(alpha = 0.12f))
-                            .padding(horizontal = 9.dp, vertical = 4.dp)
-                    ) {
-                        Text(text = badge, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = iconColor)
-                    }
-                }
+            Icon(imageVector = icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(20.dp))
+        }
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, fontSize = 12.sp, color = TextGray)
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(text = mainText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+        }
+        if (actionIcon != null && onAction != null) {
+            IconButton(onClick = onAction, modifier = Modifier.size(36.dp)) {
+                Icon(imageVector = actionIcon, contentDescription = null, tint = iconColor)
             }
-
-            HorizontalDivider(color = Color.Black.copy(alpha = 0.05f))
-
-            Text(text = subText, fontSize = 13.sp, color = TextGray)
         }
     }
 }

@@ -106,10 +106,8 @@ struct CategoriesView: View {
                         }) {
                             VStack(spacing: 8) {
                                 ZStack {
-                                    if UIImage(named: category.imageName) != nil {
-                                        Image(category.imageName)
-                                            .resizable()
-                                            .scaledToFill()
+                                    if CatalogImage.exists(category.imageName) {
+                                        CatalogImage(source: category.imageName)
                                             .frame(width: 60, height: 60)
                                             .clipShape(Circle())
                                             .overlay(
@@ -164,14 +162,44 @@ struct RestaurantCardView: View {
                         .foregroundColor(AppColor.textPrimary)
                         .lineLimit(1)
                     
-                    HStack(spacing: 4) {
-                        Image(systemName: "star.fill")
-                            .font(.system(size: 11))
-                            .foregroundColor(AppColor.ratingGold)
-                        
-                        Text(restaurant.formattedRating)
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(AppColor.textPrimary)
+                    if restaurant.reviewsCount > 0 || restaurant.loyalty != nil || restaurant.maxDiscountPercent != nil {
+                        HStack(spacing: 8) {
+                            if restaurant.reviewsCount > 0 {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "star.fill")
+                                        .font(.system(size: 11))
+                                        .foregroundColor(AppColor.ratingGold)
+                                    
+                                    Text(restaurant.formattedRating)
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundColor(AppColor.textPrimary)
+                                }
+                            }
+                            if let rules = restaurant.loyalty, rules.accrualPercent > 0 {
+                                // Venue's own bonus program: "+5%"
+                                HStack(spacing: 3) {
+                                    Image(systemName: "gift.fill")
+                                        .font(.system(size: 9, weight: .semibold))
+                                    Text("+\(RestaurantDetailScreen.percent(rules.accrualPercent))")
+                                        .font(.system(size: 11, weight: .semibold))
+                                }
+                                .foregroundColor(AppColor.primary)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(AppColor.primary.opacity(0.1))
+                                .clipShape(Capsule())
+                            }
+                            if let discount = restaurant.maxDiscountPercent {
+                                // Biggest dish discount: "−22%"
+                                Text("−\(discount)%")
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Color(hex: "#E53935"))
+                                    .clipShape(Capsule())
+                            }
+                        }
                     }
                     
                     HStack(spacing: 5) {
@@ -211,5 +239,46 @@ struct RestaurantCardView: View {
             .cardShadow()
         }
         .buttonStyle(PlainButtonStyle())
+    }
+}
+
+// MARK: - Perk tile (bonuses / cashback / discounts)
+struct PerkTile: View {
+    let icon: String
+    let color: Color
+    let value: String
+    let label: String
+    var highlighted: Bool = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Image(systemName: icon)
+                .font(.system(size: 13, weight: .bold))
+                .foregroundColor(highlighted ? AppColor.primary : color)
+                .frame(width: 28, height: 28)
+                .background(highlighted ? Color.white : color.opacity(0.12))
+                .clipShape(Circle())
+            Text(value)
+                .font(.system(size: 17, weight: .heavy))
+                .foregroundColor(highlighted ? .white : AppColor.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(label)
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundColor(highlighted ? .white.opacity(0.9) : AppColor.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background {
+            if highlighted {
+                LinearGradient(colors: [AppColor.primary, Color(hex: "#FF8A3D")], startPoint: .topLeading, endPoint: .bottomTrailing)
+            } else {
+                Color(hex: "#F7F8FA")
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .shadow(color: highlighted ? AppColor.primary.opacity(0.25) : .clear, radius: 8, x: 0, y: 4)
     }
 }

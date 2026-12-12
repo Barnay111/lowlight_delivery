@@ -1,7 +1,7 @@
 package kz.fangapp.backend.config;
 
 import java.net.URI;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -29,7 +29,9 @@ public class R2Config {
      * a clear 409 instead of the app failing to start.
      */
     @Bean
-    @ConditionalOnProperty(prefix = "mazir.r2", name = "endpoint")
+    // Blank endpoint (docker-compose passes R2_ENDPOINT="" when unset) must also disable it;
+    // @ConditionalOnProperty would treat "" as present.
+    @ConditionalOnExpression("!'${mazir.r2.endpoint:}'.isBlank()")
     public S3Client r2Client(R2Properties properties) {
         return S3Client.builder()
             .endpointOverride(URI.create(properties.endpoint()))

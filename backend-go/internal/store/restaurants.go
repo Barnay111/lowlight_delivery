@@ -16,7 +16,7 @@ const restaurantCols = `id, owner_id, name_kk, name_ru, name_en, description_kk,
 	slug, app_key, kaspi_link, moderation_status, requisites_url, is_delivery_enabled, is_pickup_enabled,
 	is_booking_enabled, is_certificates_enabled, iiko_enabled, iiko_api_login, iiko_organization_id,
 	iiko_terminal_group_id, iiko_delivery_order_type_id, iiko_pickup_order_type_id, iiko_cash_payment_type_id,
-	iiko_card_payment_type_id, created_at, updated_at`
+	iiko_card_payment_type_id, created_at, updated_at, has_own_couriers`
 
 func scanRestaurant(row pgx.Row) (*Restaurant, error) {
 	var r Restaurant
@@ -27,7 +27,7 @@ func scanRestaurant(row pgx.Row) (*Restaurant, error) {
 		&r.ModerationStatus, &r.RequisitesURL, &r.DeliveryEnabled, &r.PickupEnabled, &r.BookingEnabled,
 		&r.CertificatesEnabled, &r.IikoEnabled, &r.IikoAPILogin, &r.IikoOrganizationID, &r.IikoTerminalGroupID,
 		&r.IikoDeliveryOrderTypeID, &r.IikoPickupOrderTypeID, &r.IikoCashPaymentTypeID, &r.IikoCardPaymentTypeID,
-		&r.CreatedAt, &r.UpdatedAt)
+		&r.CreatedAt, &r.UpdatedAt, &r.OwnCouriers)
 	if err != nil {
 		return nil, notFound(err)
 	}
@@ -112,7 +112,12 @@ func InsertRestaurant(ctx context.Context, q db.DBTX, r *Restaurant) error {
 		&r.ModerationStatus, &r.RequisitesURL, &r.DeliveryEnabled, &r.PickupEnabled, &r.BookingEnabled,
 		&r.CertificatesEnabled, &r.IikoEnabled, &r.IikoAPILogin, &r.IikoOrganizationID, &r.IikoTerminalGroupID,
 		&r.IikoDeliveryOrderTypeID, &r.IikoPickupOrderTypeID, &r.IikoCashPaymentTypeID, &r.IikoCardPaymentTypeID,
-		&r.CreatedAt, &r.UpdatedAt)
+		&r.CreatedAt, &r.UpdatedAt, &r.OwnCouriers)
+}
+
+func SetRestaurantOwnCouriers(ctx context.Context, q db.DBTX, id uuid.UUID, own bool) error {
+	_, err := q.Exec(ctx, `update restaurants set has_own_couriers = $2, updated_at = $3 where id = $1`, id, own, time.Now())
+	return err
 }
 
 func SetRestaurantOpen(ctx context.Context, q db.DBTX, id uuid.UUID, open bool, status string) error {

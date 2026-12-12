@@ -68,6 +68,9 @@ services:
       IIKO_API_BASE_URL: ${IIKO_API_BASE_URL:-https://api-ru.iiko.services}
       IIKO_API_LOGIN: ${IIKO_API_LOGIN}
       DELIVERY_FREE_FOR_ALL: ${DELIVERY_FREE_FOR_ALL:-true}
+      DELIVERY_VENUE_COURIERS_ONLY: ${DELIVERY_VENUE_COURIERS_ONLY:-true}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8081}
+      PAYMENT_DEMO_CHECKOUT: ${PAYMENT_DEMO_CHECKOUT:-false}
     volumes:
       # Menu-item photos land on local disk - bind-mount them so
       # they survive `docker compose up --build` and are inspectable from the host.

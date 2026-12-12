@@ -9,8 +9,9 @@ struct HomeScreen: View {
     
     @State private var searchText = ""
     @State private var selectedCategoryId: String? = nil
-    @State private var restaurants: [Restaurant] = MockData.restaurants
-    @State private var categories: [FoodCategory] = MockData.categories
+    @ObservedObject private var catalog = CatalogStore.shared
+    private var restaurants: [Restaurant] { catalog.restaurants }
+    private var categories: [FoodCategory] { catalog.categories }
     @State private var selectedRestaurant: Restaurant? = nil
     @State private var showAddressPicker = false
     @State private var showNotifications = false
@@ -172,6 +173,27 @@ struct HomeScreen: View {
                 }
             }
             
+            if restaurants.isEmpty {
+                VStack(spacing: 14) {
+                    if catalog.status == .error {
+                        Text(tr("catalog_error"))
+                            .font(.system(size: 15))
+                            .foregroundColor(AppColor.textSecondary)
+                            .multilineTextAlignment(.center)
+                        Button(tr("retry_btn")) { Task { await catalog.refresh() } }
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 24).padding(.vertical, 10)
+                            .background(AppColor.primary)
+                            .clipShape(Capsule())
+                    } else {
+                        ProgressView().tint(AppColor.primary)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 40)
+            }
+
             VStack(spacing: 12) {
                 ForEach(filteredRestaurants) { rest in
                     RestaurantCardView(restaurant: rest) {
@@ -184,11 +206,7 @@ struct HomeScreen: View {
     
     private var filteredRestaurants: [Restaurant] {
         if let catId = selectedCategoryId {
-            if catId == "cat_burger" {
-                return restaurants.filter { $0.cuisineTypeEn.contains("Burger") }
-            } else if catId == "cat_pizza" {
-                return restaurants.filter { $0.cuisineTypeEn.contains("Pizza") }
-            }
+            return restaurants.filter { $0.menuItems.contains { $0.categoryId == catId } }
         }
         return restaurants
     }

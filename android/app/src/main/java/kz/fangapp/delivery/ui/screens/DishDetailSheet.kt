@@ -64,20 +64,14 @@ fun rememberDrawableId(resName: String): Int {
 /** Dish photo filling its frame, or a warm gradient with an emoji when there is no image */
 @Composable
 fun DishImageTile(resName: String, modifier: Modifier = Modifier, cornerRadius: Dp = 18.dp) {
-    val resId = rememberDrawableId(resName)
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(cornerRadius))
             .background(Brush.linearGradient(listOf(Color(0xFFFFE8DC), Color(0xFFFFF5EF)))),
         contentAlignment = Alignment.Center
     ) {
-        if (resId != 0) {
-            Image(
-                painter = painterResource(id = resId),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
+        if (resName.isNotEmpty()) {
+            kz.fangapp.delivery.ui.components.CatalogImage(src = resName, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         } else {
             Text(text = "🍽", fontSize = 40.sp)
         }
@@ -129,6 +123,10 @@ fun DishCard(
             item.formattedOriginalPrice?.let {
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(text = it, fontSize = 12.sp, color = TextGray, textDecoration = TextDecoration.LineThrough)
+            }
+            item.weight?.let {
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(text = it, fontSize = 12.sp, color = TextGray, maxLines = 1)
             }
         }
         Spacer(modifier = Modifier.height(2.dp))
@@ -267,14 +265,16 @@ private fun DishDetailContent(
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Star, contentDescription = null, tint = RatingGold, modifier = Modifier.size(15.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "${String.format("%.1f", shownItem.rating)} (${shownItem.reviewsCount})",
-                        fontSize = 13.sp, fontWeight = FontWeight.Medium, color = TextDark
-                    )
-                    shownItem.preparationTime?.let {
+                    if (shownItem.reviewsCount > 0) {
+                        Icon(Icons.Default.Star, contentDescription = null, tint = RatingGold, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "${String.format("%.1f", shownItem.rating)} (${shownItem.reviewsCount})",
+                            fontSize = 13.sp, fontWeight = FontWeight.Medium, color = TextDark
+                        )
                         Spacer(modifier = Modifier.width(14.dp))
+                    }
+                    shownItem.preparationTime?.let {
                         Icon(Icons.Default.Schedule, contentDescription = null, tint = TextGray, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(text = "$it ${tr("min_short")}", fontSize = 13.sp, color = TextGray)
@@ -446,11 +446,9 @@ private fun DishDetailContent(
                     .clickable { showFullImage = false },
                 contentAlignment = Alignment.Center
             ) {
-                val resId = rememberDrawableId(shownItem.imageResName)
-                if (resId != 0) {
-                    Image(
-                        painter = painterResource(id = resId),
-                        contentDescription = null,
+                if (shownItem.imageResName.isNotEmpty()) {
+                    kz.fangapp.delivery.ui.components.CatalogImage(
+                        src = shownItem.imageResName,
                         contentScale = ContentScale.Fit,
                         modifier = Modifier.fillMaxWidth()
                     )

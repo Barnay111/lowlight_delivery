@@ -17,6 +17,7 @@ import kz.fangapp.backend.exception.ConflictException;
 import kz.fangapp.backend.exception.ForbiddenException;
 import kz.fangapp.backend.exception.NotFoundException;
 import kz.fangapp.backend.iiko.service.IikoOrderSyncService;
+import kz.fangapp.backend.repository.ClientRepository;
 import kz.fangapp.backend.repository.MenuItemRepository;
 import kz.fangapp.backend.repository.OrderRepository;
 import kz.fangapp.backend.repository.RestaurantRepository;
@@ -52,6 +53,9 @@ public class OrderService {
     private final PaymentGatewayService paymentGatewayService;
     private final KitchenOrderBroadcastHandler broadcastHandler;
     private final IikoOrderSyncService iikoOrderSyncService;
+    private final LoyaltyService loyaltyService;
+    private final ClientRepository clientRepository;
+    private final DeliveryPricingService deliveryPricingService;
     // Not DI'd: this is purely an internal serialization detail for WS broadcast
     // payloads, not something that needs the app-wide Jackson configuration.
     private final ObjectMapper objectMapper = new ObjectMapper()
@@ -64,14 +68,20 @@ public class OrderService {
         MenuItemRepository menuItemRepository,
         PaymentGatewayService paymentGatewayService,
         KitchenOrderBroadcastHandler broadcastHandler,
-        IikoOrderSyncService iikoOrderSyncService
+        IikoOrderSyncService iikoOrderSyncService,
+        LoyaltyService loyaltyService,
+        ClientRepository clientRepository,
+        DeliveryPricingService deliveryPricingService
     ) {
+        this.deliveryPricingService = deliveryPricingService;
+        this.clientRepository = clientRepository;
         this.orderRepository = orderRepository;
         this.restaurantRepository = restaurantRepository;
         this.menuItemRepository = menuItemRepository;
         this.paymentGatewayService = paymentGatewayService;
         this.broadcastHandler = broadcastHandler;
         this.iikoOrderSyncService = iikoOrderSyncService;
+        this.loyaltyService = loyaltyService;
     }
 
     @Transactional
@@ -135,15 +145,36 @@ public class OrderService {
                 .build());
         }
 
-        BigDecimal deliveryFee = "delivery".equals(request.orderType()) && restaurant.getDeliveryFee() != null
-            ? restaurant.getDeliveryFee()
-            : BigDecimal.ZERO;
+        BigDecimal deliveryFee = BigDecimal.ZERO;
+        BigDecimal smallOrderFee = BigDecimal.ZERO;
+        if ("delivery".equals(request.orderType())) {
+            var price = deliveryPricingService.price(restaurant, itemsTotal, request.deliveryLatitude(), request.deliveryLongitude());
+            if (price.outOfZone()) {
+                throw new ConflictException("Адрес вне зоны доставки (" + price.distanceKm() + " км)");
+            }
+            deliveryFee = price.fee();
+            smallOrderFee = price.smallOrderFee();
+            order.setCourierFee(price.courierFee());
+            order.setSurgeMultiplier(price.surgeMultiplier());
+            order.setDeliveryDistanceKm(price.distanceKm());
+            if (request.deliveryLatitude() != null && request.deliveryLongitude() != null) {
+                order.setDeliveryLatitude(BigDecimal.valueOf(request.deliveryLatitude()));
+                order.setDeliveryLongitude(BigDecimal.valueOf(request.deliveryLongitude()));
+            }
+        }
 
         order.setItemsTotal(itemsTotal);
         order.setDeliveryFee(deliveryFee);
-        order.setTotalAmount(itemsTotal.add(deliveryFee));
+        order.setSmallOrderFee(smallOrderFee);
+        order.setTotalAmount(itemsTotal.add(deliveryFee).add(smallOrderFee));
+        order.setBonusAccrualPercent(loyaltyService.snapshotAccrualPercent(cafeId));
 
         orderRepository.save(order); // assigns order.id, needed below for the stub payment URL
+
+        // Must run before payment init: spending bonuses lowers the amount to charge.
+        if (loyaltyService.redeem(order, restaurant, request.bonusToSpend()).signum() > 0) {
+            orderRepository.save(order);
+        }
 
         if (requiresOnlinePayment(order.getPaymentMethod())) {
             PaymentProvider.PaymentInitResult init = paymentGatewayService.initPayment(order.getPaymentMethod(), order);
@@ -171,6 +202,9 @@ public class OrderService {
             .orElseThrow(() -> new NotFoundException("Order not found: " + orderId));
         boolean wasVisible = isVisibleToKitchen(order);
         order.setPaymentStatus(paymentStatus);
+        if ("failed".equals(paymentStatus)) {
+            loyaltyService.onPaymentFailed(order);
+        }
         orderRepository.save(order);
 
         if (!wasVisible && isVisibleToKitchen(order)) {
@@ -198,6 +232,14 @@ public class OrderService {
             throw new ForbiddenException("This order does not belong to your restaurant");
         }
         order.setStatus(status);
+        if ("delivering".equals(status) && order.getPickedUpAt() == null) {
+            order.setPickedUpAt(java.time.Instant.now());
+        }
+        if ("delivered".equals(status)) {
+            markDelivered(order);
+        } else if ("cancelled".equals(status)) {
+            loyaltyService.onOrderCancelled(order);
+        }
         orderRepository.save(order);
         broadcast(cafeId, "order_updated", order);
         return toResponse(order);
@@ -221,6 +263,47 @@ public class OrderService {
         return !requiresOnlinePayment(order.getPaymentMethod()) || "paid".equals(order.getPaymentStatus());
     }
 
+    /**
+     * Final step of any order: credits bonuses, stamps the time and, for a courier delivery,
+     * fixes the platform commission kept from the delivery fee (floor, whole tenge).
+     */
+    void markDelivered(Order order) {
+        order.setStatus("delivered");
+        if (order.getDeliveredAt() == null) order.setDeliveredAt(java.time.Instant.now());
+        if (order.getCourierId() != null && order.getCourierCommission() == null) {
+            order.setCourierCommission(courierCommission(courierFee(order)));
+        }
+        loyaltyService.onOrderDelivered(order);
+    }
+
+    private int commissionPercent = 10;
+
+    @org.springframework.beans.factory.annotation.Value("${lowlight.courier.commission-percent:10}")
+    void setCommissionPercent(int percent) {
+        this.commissionPercent = percent;
+    }
+
+    public int getCommissionPercent() {
+        return commissionPercent;
+    }
+
+    /** What the courier earns before commission; older orders (before V45) paid from the delivery fee. */
+    public static BigDecimal courierFee(Order order) {
+        if (order.getCourierFee() != null) return order.getCourierFee();
+        return order.getDeliveryFee() == null ? BigDecimal.ZERO : order.getDeliveryFee();
+    }
+
+    public BigDecimal courierCommission(BigDecimal deliveryFee) {
+        if (deliveryFee == null) return BigDecimal.ZERO;
+        return deliveryFee.multiply(BigDecimal.valueOf(commissionPercent))
+            .divide(BigDecimal.valueOf(100), 0, java.math.RoundingMode.FLOOR);
+    }
+
+    /** Tells the venue's tablets that an order changed (used by the courier flow too). */
+    public void broadcastUpdate(Order order) {
+        broadcast(order.getCafeId(), "order_updated", order);
+    }
+
     private void broadcast(UUID cafeId, String type, Order order) {
         try {
             String payload = objectMapper.writeValueAsString(Map.of("type", type, "order", toResponse(order)));
@@ -241,6 +324,7 @@ public class OrderService {
             ))
             .toList();
 
+        var courier = order.getCourierId() == null ? null : clientRepository.findById(order.getCourierId()).orElse(null);
         return new OrderResponse(
             order.getId().toString(),
             order.getCafeId().toString(),
@@ -255,9 +339,16 @@ public class OrderService {
             order.getNotes(),
             order.getItemsTotal(),
             order.getDeliveryFee(),
+            order.getSmallOrderFee(),
+            order.getSurgeMultiplier(),
+            order.getDeliveryDistanceKm(),
             order.getTotalAmount(),
             items,
-            order.getCreatedAt()
+            order.getCreatedAt(),
+            order.getBonusSpent(),
+            order.getBonusEarned(),
+            courier == null ? null : courier.getFullName(),
+            courier == null ? null : courier.getPhone()
         );
     }
 }

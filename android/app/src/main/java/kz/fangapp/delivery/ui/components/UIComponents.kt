@@ -30,18 +30,31 @@ import kz.fangapp.delivery.data.state.AppLanguage
 import kz.fangapp.delivery.data.state.LocalizationManager
 import kz.fangapp.delivery.ui.theme.*
 
+/** Logos are shown whole on a dark tile; photos are cropped. Works for URLs and drawable names. */
+fun isLogoImage(src: String): Boolean = src.substringAfterLast('/').startsWith("logo_")
+
+/**
+ * Catalog image: a URL from the backend (venue/dish photos) is loaded over the network and cached;
+ * anything else is treated as a bundled drawable name (UI artwork such as the promo banner).
+ */
+@Composable
+fun CatalogImage(src: String, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop) {
+    if (src.startsWith("http")) {
+        coil.compose.AsyncImage(model = src, contentDescription = null, contentScale = contentScale, modifier = modifier)
+    } else if (src.isNotEmpty()) {
+        val context = LocalContext.current
+        val resId = remember(src) { context.resources.getIdentifier(src, "drawable", context.packageName) }
+        if (resId != 0) Image(painter = painterResource(id = resId), contentDescription = null, contentScale = contentScale, modifier = modifier)
+    }
+}
+
 @Composable
 fun FoodVisualView(
     resName: String,
     size: Dp = 76.dp,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-    val resId = remember(resName) {
-        context.resources.getIdentifier(resName, "drawable", context.packageName)
-    }
-
-    val isLogo = resName.startsWith("logo_")
+    val isLogo = isLogoImage(resName)
 
     Box(
         modifier = modifier
@@ -52,10 +65,9 @@ fun FoodVisualView(
             .border(0.8.dp, Color.Black.copy(alpha = 0.06f), RoundedCornerShape(14.dp)),
         contentAlignment = Alignment.Center
     ) {
-        if (resId != 0) {
-            Image(
-                painter = painterResource(id = resId),
-                contentDescription = null,
+        if (resName.isNotEmpty()) {
+            CatalogImage(
+                src = resName,
                 contentScale = if (isLogo) ContentScale.Fit else ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()

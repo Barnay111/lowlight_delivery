@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import kz.fangapp.delivery.data.model.Restaurant
-import kz.fangapp.delivery.data.repository.MockData
 import kz.fangapp.delivery.data.state.*
 import kz.fangapp.delivery.ui.theme.*
 
@@ -31,8 +30,8 @@ fun FavoritesScreen(
     onSelectRestaurant: (Restaurant) -> Unit
 ) {
     val lang by LocalizationManager.currentLanguage.collectAsState()
-    val favorites = remember(FavoritesManager.favoriteRestaurantIds.size) {
-        MockData.restaurants.filter { FavoritesManager.isFavorite(it.id) }
+    val favorites = remember(FavoritesManager.favoriteRestaurantIds.size, CatalogStore.restaurants) {
+        CatalogStore.restaurants.filter { FavoritesManager.isFavorite(it.id) }
     }
 
     LazyColumn(
@@ -71,6 +70,7 @@ fun FavoritesScreen(
 @Composable
 fun ProfileScreen(
     onOpenPaymentMethods: () -> Unit = {},
+    onOpenBonuses: () -> Unit = {},
     onPickAddress: () -> Unit = {}
 ) {
     val lang by LocalizationManager.currentLanguage.collectAsState()
@@ -199,6 +199,13 @@ fun ProfileScreen(
                         tr("payment_methods"),
                         SavedCardsManager.selected?.let { "•••• ${it.last4}" } ?: "",
                         onOpenPaymentMethods
+                    )
+                    Divider(color = DividerGray, thickness = 0.8.dp)
+                    ProfileOptionItem(
+                        Icons.Default.CardGiftcard,
+                        tr("my_bonuses"),
+                        LoyaltyManager.totalBalance.let { if (it > 0) kz.fangapp.delivery.data.model.formatTenge(it) else "" },
+                        onOpenBonuses
                     )
                     Divider(color = DividerGray, thickness = 0.8.dp)
                     ProfileOptionItem(Icons.Default.ShoppingBag, tr("order_history"), "")

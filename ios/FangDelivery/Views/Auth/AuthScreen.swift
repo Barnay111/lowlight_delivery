@@ -23,10 +23,11 @@ struct AuthScreen: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 0) {
-                RoundedRectangle(cornerRadius: 22)
-                    .fill(AppColor.primary)
+                Image("app_logo")
+                    .resizable()
+                    .scaledToFill()
                     .frame(width: 84, height: 84)
-                    .overlay(Image(systemName: "scooter").font(.system(size: 40, weight: .semibold)).foregroundColor(.white))
+                    .clipShape(RoundedRectangle(cornerRadius: 22))
                     .padding(.top, 28)
                 Text("Lowlight")
                     .font(.system(size: 26, weight: .heavy))

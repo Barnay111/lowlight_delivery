@@ -25,6 +25,7 @@ type API struct {
 	storage             *storage.Store
 	webhookSecret       string
 	whatsAppVerifyToken string
+	tablePageHTML       []byte
 }
 
 type Options struct {
@@ -35,6 +36,7 @@ type Options struct {
 	UploadsDir          string
 	WebhookSecret       string
 	WhatsAppVerifyToken string
+	TablePageHTML       []byte // guest menu opened from a table's QR code
 }
 
 // handlerFunc returns an error instead of writing one; errors become the JSON error body.
@@ -48,7 +50,7 @@ func (h handlerFunc) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func NewRouter(o Options) http.Handler {
 	a := &API{svc: o.Service, hub: o.Hub, storage: o.Storage, webhookSecret: o.WebhookSecret,
-		whatsAppVerifyToken: o.WhatsAppVerifyToken}
+		whatsAppVerifyToken: o.WhatsAppVerifyToken, tablePageHTML: o.TablePageHTML}
 	mux := http.NewServeMux()
 
 	public := func(pattern string, h handlerFunc) { mux.Handle(pattern, h) }
@@ -104,6 +106,12 @@ func NewRouter(o Options) http.Handler {
 	authed("POST /api/v1/restaurants/onboarding", a.onboard)
 	authed("PATCH /api/v1/admin/restaurants/{id}/moderation", a.moderate)
 
+	// QR menu at the table (guest page + API; a guest JWT from /auth/guest is enough to order)
+	public("GET /t/{token}", a.tablePage)
+	public("GET /api/v1/qr/{token}", a.tableMenu)
+	authed("POST /api/v1/qr/{token}/orders", a.createTableOrder)
+	authed("POST /api/v1/qr/orders/{id}/demo-pay", a.demoPay)
+
 	// Payments & webhooks
 	public("POST /api/v1/payments/webhook", a.paymentWebhook)
 	public("GET /api/v1/webhooks/whatsapp", a.whatsAppVerify)
@@ -112,6 +120,7 @@ func NewRouter(o Options) http.Handler {
 	// Venue staff
 	authed("GET /api/v1/staff/restaurant", a.staffRestaurant)
 	authed("PATCH /api/v1/staff/restaurant/open", a.staffSetOpen)
+	authed("PATCH /api/v1/staff/restaurant/own-couriers", a.staffSetOwnCouriers)
 	authed("GET /api/v1/staff/menu-items", a.staffMenuItems)
 	authed("POST /api/v1/staff/menu-items", a.staffCreateMenuItem)
 	authed("PUT /api/v1/staff/menu-items/{id}", a.staffUpdateMenuItem)
@@ -125,6 +134,11 @@ func NewRouter(o Options) http.Handler {
 	authed("GET /api/v1/staff/orders", a.staffOrders)
 	authed("GET /api/v1/staff/orders/analytics/today", a.staffAnalytics)
 	authed("PATCH /api/v1/staff/orders/{id}/status", a.staffOrderStatus)
+	authed("GET /api/v1/staff/tables", a.staffTables)
+	authed("POST /api/v1/staff/tables", a.staffCreateTable)
+	authed("PUT /api/v1/staff/tables/{id}", a.staffUpdateTable)
+	authed("DELETE /api/v1/staff/tables/{id}", a.staffDeleteTable)
+	authed("POST /api/v1/staff/tables/{id}/rotate-qr", a.staffRotateTableQR)
 	authed("GET /api/v1/staff/loyalty/program", a.loyaltyProgram)
 	authed("PUT /api/v1/staff/loyalty/program", a.upsertLoyaltyProgram)
 	authed("POST /api/v1/staff/upload", a.upload)
@@ -619,6 +633,17 @@ func (a *API) staffSetOpen(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	resp, err := a.svc.SetOpen(r.Context(), userID(r), req.Open)
+	return respond(w, http.StatusOK, resp, err)
+}
+
+func (a *API) staffSetOwnCouriers(w http.ResponseWriter, r *http.Request) error {
+	var req struct {
+		OwnCouriers bool `json:"ownCouriers"`
+	}
+	if err := httpx.Decode(r, &req); err != nil {
+		return err
+	}
+	resp, err := a.svc.SetOwnCouriers(r.Context(), userID(r), req.OwnCouriers)
 	return respond(w, http.StatusOK, resp, err)
 }
 

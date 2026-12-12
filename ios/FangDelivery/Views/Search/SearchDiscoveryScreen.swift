@@ -84,19 +84,10 @@ enum CuisineFilter: String, CaseIterable, Identifiable {
 struct SearchDiscoveryScreen: View {
     @State private var searchText = ""
     @State private var selectedCuisine: CuisineFilter = .all
-    @State private var selectedSortIndex: Int = 0 // 0: None, 1: Top Rated, 2: Popular, 3: Fast Delivery
-    @State private var restaurants: [Restaurant] = MockData.restaurants
+    @ObservedObject private var catalog = CatalogStore.shared
+    private var restaurants: [Restaurant] { catalog.restaurants }
     @State private var selectedRestaurant: Restaurant? = nil
     @ObservedObject var localizationManager = LocalizationManager.shared
-    
-    private var sortOptions: [(id: Int, titleKey: String, icon: String)] {
-        [
-            (0, "filter_all", "line.3.horizontal.decrease"),
-            (1, "filter_top_rated", "star.fill"),
-            (2, "filter_popular", "flame.fill"),
-            (3, "filter_fast_delivery", "bolt.fill")
-        ]
-    }
     
     var body: some View {
         NavigationStack {
@@ -139,45 +130,12 @@ struct SearchDiscoveryScreen: View {
                         .padding(.horizontal, AppMetrics.defaultPadding)
                     }
                     
-                    // Secondary Sort Pills (Top Rated, Popular, Fast Delivery)
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(sortOptions, id: \.id) { opt in
-                                Button(action: {
-                                    withAnimation(.easeInOut(duration: 0.2)) {
-                                        selectedSortIndex = opt.id
-                                    }
-                                }) {
-                                    HStack(spacing: 4) {
-                                        Image(systemName: opt.icon)
-                                            .font(.system(size: 10, weight: .bold))
-                                        Text(tr(opt.titleKey))
-                                            .font(.system(size: 11, weight: selectedSortIndex == opt.id ? .semibold : .regular))
-                                    }
-                                    .foregroundColor(selectedSortIndex == opt.id ? AppColor.primary : AppColor.textSecondary)
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 5)
-                                    .background(
-                                        selectedSortIndex == opt.id ? AppColor.primaryLight : Color.white
-                                    )
-                                    .clipShape(Capsule())
-                                    .overlay(
-                                        Capsule()
-                                            .stroke(selectedSortIndex == opt.id ? AppColor.primary.opacity(0.3) : Color.black.opacity(0.04), lineWidth: 1)
-                                    )
-                                }
-                            }
-                            
-                            Spacer(minLength: 8)
-                            
-                            // Found items counter
-                            Text(String(format: tr("found_places_count"), filteredRestaurants.count))
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundColor(AppColor.textSecondary)
-                                .padding(.trailing, AppMetrics.defaultPadding)
-                        }
+                    // Found items counter
+                    Text(String(format: tr("found_places_count"), filteredRestaurants.count))
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(AppColor.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                         .padding(.horizontal, AppMetrics.defaultPadding)
-                    }
                     
                     // List of Filtered Restaurant Cards
                     if filteredRestaurants.isEmpty {
@@ -218,7 +176,6 @@ struct SearchDiscoveryScreen: View {
             Button(action: {
                 withAnimation {
                     selectedCuisine = .all
-                    selectedSortIndex = 0
                     searchText = ""
                 }
             }) {
@@ -251,18 +208,6 @@ struct SearchDiscoveryScreen: View {
                 $0.cuisineType.localizedCaseInsensitiveContains(searchText) ||
                 $0.menuItems.contains { $0.name.localizedCaseInsensitiveContains(searchText) }
             }
-        }
-        
-        // 3. Sort
-        switch selectedSortIndex {
-        case 1: // Top Rated
-            list = list.sorted { $0.rating > $1.rating }
-        case 2: // Popular
-            list = list.sorted { $0.reviewsCount > $1.reviewsCount }
-        case 3: // Fast Delivery
-            list = list.sorted { $0.deliveryTimeMin < $1.deliveryTimeMin }
-        default:
-            break
         }
         
         return list

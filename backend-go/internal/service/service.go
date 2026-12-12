@@ -54,6 +54,7 @@ type Deps struct {
 func New(d Deps) *Service {
 	cfg := d.Config
 	freeDeliveryForAll = cfg.Delivery.FreeForAll
+	venueCouriersOnly = cfg.Delivery.VenueCouriersOnly
 	return &Service{
 		cfg:      cfg,
 		pool:     d.Pool,

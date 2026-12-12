@@ -63,6 +63,9 @@ type CreateOrderRequest struct {
 	// Point picked on the map; prices delivery by distance. Optional.
 	DeliveryLatitude  *float64 `json:"deliveryLatitude"`
 	DeliveryLongitude *float64 `json:"deliveryLongitude"`
+
+	// Set only by CreateTableOrder (never from JSON): the scanned table of a dine_in order.
+	table *store.RestaurantTable
 }
 
 type OrderItemRequest struct {
@@ -98,11 +101,17 @@ func (s *Service) createOrder(ctx context.Context, tx pgx.Tx, userID uuid.UUID, 
 	if r.Status != "open" {
 		return nil, apperr.Conflict("Restaurant is currently closed")
 	}
-	if req.OrderType == "delivery" && !r.DeliveryEnabled {
-		return nil, apperr.Conflict("Restaurant does not accept delivery orders")
+	if req.OrderType == "delivery" && !deliveryAvailable(r) {
+		return nil, apperr.Conflict("Заведение не доставляет, доступен самовывоз")
 	}
 	if req.OrderType == "pickup" && !r.PickupEnabled {
 		return nil, apperr.Conflict("Restaurant does not accept pickup orders")
+	}
+	if (req.OrderType == "dine_in") != (req.table != nil) {
+		return nil, apperr.BadRequest("Table orders are placed by scanning the table's QR code")
+	}
+	if req.table != nil && req.table.CafeID != cafeID {
+		return nil, apperr.Conflict("Table does not belong to this restaurant")
 	}
 
 	ids := make([]uuid.UUID, 0, len(req.Items))
@@ -123,6 +132,10 @@ func (s *Service) createOrder(ctx context.Context, tx pgx.Tx, userID uuid.UUID, 
 		CustomerName: req.CustomerName, CustomerPhone: req.CustomerPhone, DeliveryAddress: req.DeliveryAddress,
 		Notes: req.Notes, DeliveryFee: decimal.Zero, SmallOrderFee: decimal.Zero, SurgeMultiplier: decimal.NewFromInt(1),
 		BonusSpent: decimal.Zero, BonusEarned: decimal.Zero,
+	}
+	if req.table != nil {
+		number := req.table.TableNumber
+		o.TableID, o.TableNumber = &req.table.ID, &number
 	}
 	itemsTotal := decimal.Zero
 	for i, it := range req.Items {
@@ -159,6 +172,9 @@ func (s *Service) createOrder(ctx context.Context, tx pgx.Tx, userID uuid.UUID, 
 		}
 		o.DeliveryFee, o.SmallOrderFee = *p.Fee, p.SmallOrderFee
 		o.CourierFee, o.SurgeMultiplier = p.CourierFee, p.SurgeMultiplier
+		if venueCouriersOnly {
+			o.CourierFee = &zero // the venue pays its own courier; the platform owes nothing
+		}
 		o.DeliveryDistanceKm = &p.DistanceKm
 		if req.DeliveryLatitude != nil && req.DeliveryLongitude != nil {
 			lat, lng := decimal.NewFromFloat(*req.DeliveryLatitude), decimal.NewFromFloat(*req.DeliveryLongitude)
@@ -231,6 +247,9 @@ func (s *Service) ConfirmPayment(ctx context.Context, orderID uuid.UUID, payment
 // afterKitchenVisible tells the venue's tablets and pushes the order to iiko (async).
 func (s *Service) afterKitchenVisible(o *store.Order) {
 	s.broadcast(context.Background(), "new_order", o)
+	if o.OrderType == "dine_in" {
+		return // iiko sync covers deliveries only (deliveries/create); table orders stay in Lowlight
+	}
 	id := o.ID
 	s.goBackground("iiko-dispatch", func(ctx context.Context) error {
 		_, err := s.SyncOrderToIiko(ctx, id)
@@ -291,6 +310,9 @@ func (s *Service) UpdateOrderStatus(ctx context.Context, ownerID, orderID uuid.U
 		}
 		if o.CafeID != r.ID {
 			return apperr.Forbidden("This order does not belong to your restaurant")
+		}
+		if o.OrderType == "dine_in" && status == "delivering" {
+			return apperr.Conflict("A table order is served by a waiter: mark it delivered")
 		}
 		o.Status = status
 		if status == "delivering" && o.PickedUpAt == nil {
@@ -400,6 +422,8 @@ func (s *Service) toOrderResponse(ctx context.Context, q db.DBTX, o *store.Order
 		Notes: o.Notes, ItemsTotal: o.ItemsTotal, DeliveryFee: o.DeliveryFee, SmallOrderFee: o.SmallOrderFee,
 		SurgeMultiplier: o.SurgeMultiplier, DeliveryDistanceKm: o.DeliveryDistanceKm, TotalAmount: o.TotalAmount,
 		Items: items, CreatedAt: utc(o.CreatedAt), BonusSpent: o.BonusSpent, BonusEarned: o.BonusEarned,
+		TableID: idString(o.TableID), TableNumber: o.TableNumber,
+		DeliveryByVenue: o.OrderType == "delivery" && o.CourierID == nil && venueCouriersOnly,
 	}
 	if o.CourierID != nil {
 		c, err := store.GetClient(ctx, q, *o.CourierID)

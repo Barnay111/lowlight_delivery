@@ -15,7 +15,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DeliveryDining
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
@@ -166,12 +165,11 @@ fun AuthScreen() {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.height(32.dp))
-        Box(
-            Modifier.size(84.dp).clip(RoundedCornerShape(22.dp)).background(PrimaryOrange),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Default.DeliveryDining, null, tint = CardWhite, modifier = Modifier.size(52.dp))
-        }
+        Image(
+            painterResource(R.drawable.app_logo), null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = Modifier.size(84.dp).clip(RoundedCornerShape(22.dp))
+        )
         Spacer(Modifier.height(12.dp))
         Text(stringResource(R.string.app_name), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = TextDark)
         Spacer(Modifier.height(20.dp))

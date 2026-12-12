@@ -139,7 +139,7 @@ struct FoodVisualView: View {
     
     var body: some View {
         ZStack {
-            if type.hasPrefix("logo_") {
+            if CatalogImage.isLogo(type) {
                 // Official Brand Storefront Card (dark glossy background with real brand logo)
                 ZStack {
                     RoundedRectangle(cornerRadius: 15)
@@ -151,10 +151,8 @@ struct FoodVisualView: View {
                             )
                         )
                     
-                    if UIImage(named: type) != nil {
-                        Image(type)
-                            .resizable()
-                            .scaledToFit()
+                    if CatalogImage.exists(type) {
+                        CatalogImage(source: type, contentMode: .fit)
                             .padding(10)
                             .shadow(color: Color.white.opacity(0.05), radius: 2)
                     } else {
@@ -169,10 +167,8 @@ struct FoodVisualView: View {
                 )
             } else {
                 // Food Dish Photo
-                if UIImage(named: type) != nil {
-                    Image(type)
-                        .resizable()
-                        .scaledToFill()
+                if CatalogImage.exists(type) {
+                    CatalogImage(source: type)
                         .frame(width: size, height: size)
                         .clipped()
                 } else {
@@ -396,12 +392,15 @@ struct AddressEditorView: View {
 struct OrderTypeToggle: View {
     @ObservedObject var cartManager = CartManager.shared
     @ObservedObject var localizationManager = LocalizationManager.shared
+    /// The venue being ordered from; delivery is unavailable when it has no couriers of its own
+    var restaurant: Restaurant? = nil
     @Namespace private var pill
     
     var body: some View {
         HStack(spacing: 4) {
             ForEach(OrderType.allCases) { type in
                 let isSelected = cartManager.orderType == type
+                let unavailable = type == .delivery && restaurant?.canDeliver == false
                 Button(action: {
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
                         cartManager.orderType = type
@@ -429,6 +428,8 @@ struct OrderTypeToggle: View {
                     .contentShape(Capsule())
                 }
                 .buttonStyle(PlainButtonStyle())
+                .disabled(unavailable)
+                .opacity(unavailable ? 0.4 : 1)
             }
         }
         .padding(4)

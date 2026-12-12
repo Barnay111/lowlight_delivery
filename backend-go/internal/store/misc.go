@@ -43,17 +43,18 @@ func ToggleFavorite(ctx context.Context, q db.DBTX, userID, cafeID uuid.UUID) (b
 
 // --- Tables & reservations ----------------------------------------------------------------
 
+const tableCols = `id, cafe_id, table_number, capacity, is_active, qr_token`
+
 func scanTable(row interface{ Scan(...any) error }) (*RestaurantTable, error) {
 	var t RestaurantTable
-	if err := row.Scan(&t.ID, &t.CafeID, &t.TableNumber, &t.Capacity, &t.Active); err != nil {
+	if err := row.Scan(&t.ID, &t.CafeID, &t.TableNumber, &t.Capacity, &t.Active, &t.QRToken); err != nil {
 		return nil, notFound(err)
 	}
 	return &t, nil
 }
 
-func ListActiveTables(ctx context.Context, q db.DBTX, cafeID uuid.UUID) ([]*RestaurantTable, error) {
-	rows, err := q.Query(ctx, `select id, cafe_id, table_number, capacity, is_active from restaurant_tables
-		where cafe_id = $1 and is_active`, cafeID)
+func queryTables(ctx context.Context, q db.DBTX, sql string, args ...any) ([]*RestaurantTable, error) {
+	rows, err := q.Query(ctx, sql, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -69,9 +70,40 @@ func ListActiveTables(ctx context.Context, q db.DBTX, cafeID uuid.UUID) ([]*Rest
 	return out, rows.Err()
 }
 
+// ListActiveTables orders tables naturally: "2" before "10", "A2" before "A10".
+func ListActiveTables(ctx context.Context, q db.DBTX, cafeID uuid.UUID) ([]*RestaurantTable, error) {
+	return queryTables(ctx, q, `select `+tableCols+` from restaurant_tables where cafe_id = $1 and is_active
+		order by length(table_number), table_number`, cafeID)
+}
+
 func GetTable(ctx context.Context, q db.DBTX, id uuid.UUID) (*RestaurantTable, error) {
-	return scanTable(q.QueryRow(ctx, `select id, cafe_id, table_number, capacity, is_active from restaurant_tables
-		where id = $1`, id))
+	return scanTable(q.QueryRow(ctx, `select `+tableCols+` from restaurant_tables where id = $1`, id))
+}
+
+// GetActiveTableByToken resolves a scanned QR code; removed tables no longer resolve.
+func GetActiveTableByToken(ctx context.Context, q db.DBTX, token string) (*RestaurantTable, error) {
+	return scanTable(q.QueryRow(ctx, `select `+tableCols+` from restaurant_tables
+		where qr_token = $1 and is_active`, token))
+}
+
+// ActiveTableNumberTaken: two live tables of one venue must not share a number.
+func ActiveTableNumberTaken(ctx context.Context, q db.DBTX, cafeID uuid.UUID, number string, except *uuid.UUID) (bool, error) {
+	var taken bool
+	err := q.QueryRow(ctx, `select exists(select 1 from restaurant_tables
+		where cafe_id = $1 and is_active and lower(table_number) = lower($2) and ($3::uuid is null or id <> $3))`,
+		cafeID, number, except).Scan(&taken)
+	return taken, err
+}
+
+func InsertTable(ctx context.Context, q db.DBTX, t *RestaurantTable) error {
+	return q.QueryRow(ctx, `insert into restaurant_tables (cafe_id, table_number, capacity, is_active, qr_token)
+		values ($1, $2, $3, true, $4) returning id`, t.CafeID, t.TableNumber, t.Capacity, t.QRToken).Scan(&t.ID)
+}
+
+func UpdateTable(ctx context.Context, q db.DBTX, t *RestaurantTable) error {
+	_, err := q.Exec(ctx, `update restaurant_tables set table_number = $2, capacity = $3, is_active = $4, qr_token = $5
+		where id = $1`, t.ID, t.TableNumber, t.Capacity, t.Active, t.QRToken)
+	return err
 }
 
 const reservationCols = `id, cafe_id, table_id, user_id, customer_name, customer_phone, reservation_date,

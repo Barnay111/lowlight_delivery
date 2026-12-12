@@ -8,10 +8,8 @@ struct DishImageTile: View {
     var body: some View {
         Color(hex: "#F2F3F5")
             .overlay {
-                if UIImage(named: imageName) != nil {
-                    Image(imageName)
-                        .resizable()
-                        .scaledToFill()
+                if CatalogImage.exists(imageName) {
+                    CatalogImage(source: imageName)
                 } else {
                     Image(systemName: "fork.knife")
                         .font(.system(size: 28))
@@ -22,66 +20,10 @@ struct DishImageTile: View {
     }
 }
 
-// MARK: - Dish card (image with "+" button, name, price)
-struct DishCard: View {
-    let item: FoodMenuItem
-    let inCartCount: Int
-    var onOpen: () -> Void
-    var onAdd: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ZStack(alignment: .bottomTrailing) {
-                DishImageTile(imageName: item.imageUrl)
-                    .aspectRatio(1, contentMode: .fit)
-                    .onTapGesture(perform: onOpen)
-
-                Button(action: onAdd) {
-                    ZStack {
-                        Circle()
-                            .fill(inCartCount > 0 ? AppColor.primary : Color.white)
-                            .frame(width: 38, height: 38)
-                            .shadow(color: Color.black.opacity(0.15), radius: 4, x: 0, y: 2)
-                        if inCartCount > 0 {
-                            Text("\(inCartCount)")
-                                .font(.system(size: 15, weight: .bold))
-                                .foregroundColor(.white)
-                        } else {
-                            Image(systemName: "plus")
-                                .font(.system(size: 17, weight: .semibold))
-                                .foregroundColor(AppColor.textPrimary)
-                        }
-                    }
-                }
-                .buttonStyle(.plain)
-                .padding(8)
-            }
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(item.name)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundColor(AppColor.textPrimary)
-                    .lineLimit(2, reservesSpace: true)
-                    .multilineTextAlignment(.leading)
-                HStack(spacing: 6) {
-                    Text(item.formattedPrice)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(AppColor.textPrimary)
-                    if let old = item.originalPrice, old > item.price {
-                        Text(formatTenge(old))
-                            .font(.system(size: 12))
-                            .strikethrough()
-                            .foregroundColor(AppColor.textSecondary)
-                    }
-                }
-            }
-            .contentShape(Rectangle())
-            .onTapGesture(perform: onOpen)
-        }
-    }
-}
-
 // MARK: - Dish detail sheet (opens on tap)
+/// Layout: photo with a close button · rating and description · option groups with checkboxes
+/// (and a "− 1 +" per chosen option where several are allowed) · "You may also like" grid ·
+/// pinned bottom bar with name, weight, price, quantity and the add button.
 struct DishDetailSheet: View {
     let item: FoodMenuItem
     let restaurant: Restaurant
@@ -91,12 +33,14 @@ struct DishDetailSheet: View {
     @ObservedObject var cartManager = CartManager.shared
     @ObservedObject var localizationManager = LocalizationManager.shared
     @State private var quantity = 1
-    @State private var titleMaxY: CGFloat = .greatestFiniteMagnitude
     @State private var showFullImage = false
+    @State private var descriptionExpanded = false
     @State private var shownItem: FoodMenuItem
-    /// groupId → chosen option ids
-    @State private var selection: [String: Set<String>] = [:]
+    /// groupId → optionId → how many
+    @State private var selection: [String: [String: Int]] = [:]
     @State private var highlightedGroup: String? = nil
+
+    private static let pageBackground = Color(hex: "#F2F3F5")
 
     init(item: FoodMenuItem, restaurant: Restaurant, onAdded: @escaping (FoodMenuItem, Int) -> Void) {
         self.item = item
@@ -105,322 +49,265 @@ struct DishDetailSheet: View {
         _shownItem = State(initialValue: item)
     }
 
-    /// Compact title appears once the big title scrolls under the close button
-    private var showCompactTitle: Bool { titleMaxY < 70 }
-
-    private var alsoOrdered: [FoodMenuItem] {
+    private var suggestions: [FoodMenuItem] {
         let others = restaurant.menuItems.filter { $0.id != shownItem.id }
         let popular = others.filter(\.isPopular)
-        return Array((popular.isEmpty ? others : popular + others.filter { !$0.isPopular }).prefix(8))
+        return Array((popular + others.filter { !$0.isPopular }).prefix(12))
     }
 
     private var groups: [DishOptionGroup] { DishOptionsCatalog.groups(for: shownItem) }
 
     private var selectedOptions: [SelectedDishOption] {
         groups.flatMap { group in
-            group.options
-                .filter { selection[group.id]?.contains($0.id) == true }
-                .map { DishOptionsCatalog.select($0, in: group) }
+            group.options.compactMap { option -> SelectedDishOption? in
+                guard let count = selection[group.id]?[option.id], count > 0 else { return nil }
+                return DishOptionsCatalog.select(option, in: group, quantity: count)
+            }
         }
     }
 
-    private var unitPrice: Double { shownItem.price + selectedOptions.reduce(0) { $0 + $1.price } }
+    private var unitPrice: Double { shownItem.price + selectedOptions.reduce(0) { $0 + $1.totalPrice } }
+
+    private func chosenCount(_ group: DishOptionGroup) -> Int {
+        (selection[group.id] ?? [:]).values.reduce(0, +)
+    }
 
     private var missingGroup: DishOptionGroup? {
-        groups.first { $0.isRequired && (selection[$0.id]?.isEmpty ?? true) }
+        groups.first { $0.isRequired && chosenCount($0) == 0 }
     }
 
     var body: some View {
         ScrollViewReader { proxy in
-        ZStack(alignment: .top) {
+            ZStack(alignment: .topTrailing) {
                 ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 0) {
+                    VStack(spacing: 10) {
                         Color.clear.frame(height: 0).id("top")
-                        imageHeader
-                        details
+                        infoCard
+                        if !groups.isEmpty { optionsCard }
+                        if !suggestions.isEmpty { suggestionsCard }
                     }
-                    .padding(.bottom, 110)
+                    .padding(.bottom, 16)
                 }
-                .coordinateSpace(name: "dishScroll")
-                .onPreferenceChange(DishTitleMaxYKey.self) { titleMaxY = $0 }
+                .background(Self.pageBackground)
                 .onChange(of: shownItem) { _, _ in
                     selection = [:]
+                    quantity = 1
+                    descriptionExpanded = false
                     highlightedGroup = nil
                     withAnimation { proxy.scrollTo("top", anchor: .top) }
                 }
 
-            topBar
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundColor(.white)
+                        .frame(width: 44, height: 44)
+                        .background(Color.black.opacity(0.55))
+                        .clipShape(Circle())
+                }
+                .padding(16)
+            }
+            .safeAreaInset(edge: .bottom) { bottomBar(proxy) }
         }
-        .background(Color.white.ignoresSafeArea())
-        .safeAreaInset(edge: .bottom) { addButton(proxy) }
-        }
+        .background(Self.pageBackground.ignoresSafeArea())
         .fullScreenCover(isPresented: $showFullImage) { fullImage }
+        .venueSwitchAlert(fromSheet: true)
     }
 
-    // MARK: Image
-    private var imageHeader: some View {
-        ZStack(alignment: .bottomTrailing) {
+    // MARK: Photo · badges · rating · description
+    private var infoCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
             DishImageTile(imageName: shownItem.imageUrl, cornerRadius: 0)
-                .frame(height: 340)
+                .frame(height: 320)
                 .frame(maxWidth: .infinity)
                 .clipped()
+                .contentShape(Rectangle())
+                .onTapGesture { if CatalogImage.exists(shownItem.imageUrl) { showFullImage = true } }
 
-            Button { showFullImage = true } label: {
-                Image(systemName: "arrow.up.left.and.arrow.down.right")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(AppColor.textPrimary)
-                    .frame(width: 44, height: 44)
-                    .background(Color.white.opacity(0.95))
-                    .clipShape(Circle())
-                    .shadow(color: Color.black.opacity(0.12), radius: 4, x: 0, y: 2)
-            }
-            .padding(16)
-        }
-    }
-
-    // MARK: Texts, quantity, recommendations
-    private var details: some View {
-        VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 12) {
-                Text(shownItem.name)
-                    .font(.system(size: 26, weight: .bold))
-                    .foregroundColor(AppColor.textPrimary)
-                    .background(
-                        GeometryReader { geo in
-                            Color.clear.preference(key: DishTitleMaxYKey.self,
-                                                   value: geo.frame(in: .named("dishScroll")).maxY)
-                        }
-                    )
+                badges
 
-                HStack(spacing: 10) {
-                    Text(shownItem.formattedPrice)
-                        .font(.system(size: 22, weight: .bold))
-                        .foregroundColor(AppColor.textPrimary)
-                    if let old = shownItem.originalPrice, old > shownItem.price {
-                        Text(formatTenge(old))
-                            .font(.system(size: 16))
-                            .strikethrough()
+                Text(shownItem.name)
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundColor(AppColor.textPrimary)
+
+                if !shownItem.isNew {
+                    HStack(spacing: 5) {
+                        Image(systemName: "hand.thumbsup.fill")
+                            .font(.system(size: 14))
+                        Text("\(Int((shownItem.rating * 20).rounded()))%")
+                            .font(.system(size: 16, weight: .bold))
+                        Text("(\(shownItem.reviewsCount))")
+                            .font(.system(size: 16, weight: .medium))
                             .foregroundColor(AppColor.textSecondary)
                     }
+                    .foregroundColor(AppColor.textPrimary)
                 }
 
                 if !shownItem.description.isEmpty {
-                    Text(shownItem.description)
-                        .font(.system(size: 16))
-                        .foregroundColor(AppColor.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    descriptionText
                 }
-
-                HStack(spacing: 14) {
-                    Label(String(format: "%.1f", shownItem.rating), systemImage: "star.fill")
-                        .labelStyle(TintedIconLabelStyle(tint: AppColor.ratingGold))
-                    if let prep = shownItem.preparationTime {
-                        Label("\(prep) \(localizationManager.currentLanguage == .en ? "min" : "мин")", systemImage: "clock")
-                            .labelStyle(TintedIconLabelStyle(tint: AppColor.textSecondary))
-                    }
-                }
-                .font(.system(size: 13, weight: .medium))
-                .foregroundColor(AppColor.textSecondary)
             }
             .padding(.horizontal, 20)
-            .padding(.top, 22)
+            .padding(.top, 16)
+            .padding(.bottom, 20)
+        }
+        .background(AppColor.cardBackground)
+        .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 24, bottomTrailingRadius: 24))
+    }
 
-            if !groups.isEmpty {
-                quickPersonalization
-                ForEach(groups) { group in
-                    optionGroupView(group)
-                        .id("group_\(group.id)")
+    @ViewBuilder
+    private var badges: some View {
+        let discount: Int? = shownItem.originalPrice.flatMap { old in
+            old > shownItem.price ? Int(((1 - shownItem.price / old) * 100).rounded()) : nil
+        }
+        if shownItem.isPopular || discount != nil || shownItem.isNew {
+            HStack(spacing: 6) {
+                if let discount {
+                    badge("−\(discount)%", color: Color(hex: "#E53935"))
                 }
-            }
-
-            // Quantity stepper
-            HStack(spacing: 28) {
-                Button {
-                    if quantity > 1 { quantity -= 1 }
-                } label: {
-                    Image(systemName: "minus")
-                        .font(.system(size: 20, weight: .medium))
-                        .foregroundColor(quantity > 1 ? AppColor.textPrimary : AppColor.textMuted)
-                        .frame(width: 44, height: 44)
+                if shownItem.isPopular {
+                    badge(tr("dish_badge_popular"), color: AppColor.primary)
                 }
-                .disabled(quantity <= 1)
-                Text("\(quantity)")
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundColor(AppColor.textPrimary)
-                    .frame(minWidth: 24)
-                Button { quantity += 1 } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 20, weight: .medium))
-                        .foregroundColor(AppColor.textPrimary)
-                        .frame(width: 44, height: 44)
+                if shownItem.isNew {
+                    badge(tr("new_badge"), color: AppColor.discountGreen)
                 }
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 6)
-            .background(AppColor.searchBarBg)
-            .clipShape(Capsule())
-            .frame(maxWidth: .infinity)
-            .padding(.top, 6)
-
-            if !alsoOrdered.isEmpty {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text(tr("also_ordered"))
-                        .font(.system(size: 22, weight: .bold))
-                        .foregroundColor(AppColor.textPrimary)
-                        .padding(.horizontal, 20)
-
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(alignment: .top, spacing: 12) {
-                            ForEach(alsoOrdered) { other in
-                                DishCard(
-                                    item: other,
-                                    inCartCount: cartManager.countFor(menuItemId: other.id),
-                                    onOpen: {
-                                        quantity = 1
-                                        shownItem = other
-                                    },
-                                    onAdd: {
-                                        withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
-                                            cartManager.addItem(other, restaurant: restaurant)
-                                        }
-                                    }
-                                )
-                                .frame(width: 140)
-                            }
-                        }
-                        .padding(.horizontal, 20)
-                    }
-                }
-                .padding(.top, 14)
             }
         }
     }
 
-    // MARK: Quick personalization (popular combination)
-    private var popularPreset: [String: Set<String>] { DishOptionsCatalog.popularPreset(for: shownItem) }
-
-    private var popularPresetNames: [String] {
-        groups.flatMap { g in g.options.filter { popularPreset[g.id]?.contains($0.id) == true }.map(\.name) }
+    private func badge(_ text: String, color: Color) -> some View {
+        Text(text)
+            .font(.system(size: 12, weight: .bold))
+            .foregroundColor(.white)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(color)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
     }
 
-    private var quickPersonalization: some View {
-        let isOn = !popularPreset.isEmpty && selection.filter { !$0.value.isEmpty } == popularPreset
-        let orderedBy = max(10, (shownItem.reviewsCount / 10) / 10 * 10)
-        return VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(tr("quick_personalization"))
-                    .font(.system(size: 22, weight: .bold))
-                    .foregroundColor(AppColor.textPrimary)
-                Text(tr("quick_personalization_sub"))
-                    .font(.system(size: 14))
-                    .foregroundColor(AppColor.textSecondary)
-            }
-            Button {
-                withAnimation(.easeInOut(duration: 0.15)) {
-                    selection = isOn ? [:] : popularPreset
-                    highlightedGroup = nil
+    /// Three lines with "Всё описание", the whole text with "Свернуть"
+    private var descriptionText: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(shownItem.description)
+                .font(.system(size: 16))
+                .foregroundColor(AppColor.textPrimary)
+                .lineLimit(descriptionExpanded ? nil : 3)
+                .fixedSize(horizontal: false, vertical: true)
+            if shownItem.description.count > 110 {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) { descriptionExpanded.toggle() }
+                } label: {
+                    Text(tr(descriptionExpanded ? "dish_show_less" : "dish_show_more"))
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundColor(AppColor.textSecondary)
                 }
-            } label: {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(alignment: .top) {
-                        Text(String(format: tr("ordered_by_users"), orderedBy))
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundColor(AppColor.textPrimary)
-                            .multilineTextAlignment(.leading)
-                        Spacer()
-                        radio(isOn)
-                    }
-                    VStack(alignment: .leading, spacing: 3) {
-                        ForEach(popularPresetNames, id: \.self) { name in
-                            Text("– \(name)")
-                                .font(.system(size: 13))
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    // MARK: Options
+    private var optionsCard: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            ForEach(groups) { group in
+                optionGroupView(group)
+                    .id("group_\(group.id)")
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppColor.cardBackground)
+        .clipShape(RoundedRectangle(cornerRadius: 24))
+    }
+
+    private func optionGroupView(_ group: DishOptionGroup) -> some View {
+        let isMissing = highlightedGroup == group.id
+        let full = group.kind != .single && chosenCount(group) >= group.maxSelection
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(group.title.uppercased())
+                    .font(.system(size: 13, weight: .semibold))
+                    .kerning(1.2)
+                    .foregroundColor(AppColor.textSecondary)
+                if group.isRequired {
+                    Text(tr("option_required"))
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(isMissing ? .white : AppColor.primary)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(isMissing ? AppColor.primary : AppColor.primaryLight)
+                        .clipShape(RoundedRectangle(cornerRadius: 5))
+                }
+            }
+            Text(group.hint)
+                .font(.system(size: 13))
+                .foregroundColor(isMissing ? AppColor.primary : AppColor.textSecondary)
+                .padding(.bottom, 6)
+
+            ForEach(group.options) { option in
+                optionRow(option, in: group, blocked: full && (selection[group.id]?[option.id] ?? 0) == 0)
+            }
+        }
+    }
+
+    private func optionRow(_ option: DishOption, in group: DishOptionGroup, blocked: Bool) -> some View {
+        let count = selection[group.id]?[option.id] ?? 0
+        let isOn = count > 0
+        let title = group.kind == .remove ? "\(tr("option_without")) \(option.name.lowercased())" : option.name
+        return HStack(spacing: 14) {
+            Button { toggle(option, in: group) } label: {
+                HStack(spacing: 14) {
+                    checkbox(isOn)
+                    HStack(spacing: 6) {
+                        Text(title)
+                            .foregroundColor(blocked ? AppColor.textMuted : AppColor.textPrimary)
+                        if group.kind != .remove {
+                            Text("+\(formatTenge(option.price))")
                                 .foregroundColor(AppColor.textSecondary)
                         }
                     }
+                    .font(.system(size: 16))
+                    Spacer(minLength: 0)
                 }
-                .padding(16)
-                .frame(width: 250, alignment: .leading)
-                .frame(minHeight: 120, alignment: .top)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14)
-                        .stroke(isOn ? AppColor.primary : Color.black.opacity(0.15), lineWidth: isOn ? 2 : 1)
-                )
+                .padding(.vertical, 11)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 6)
-    }
+            .disabled(blocked)
 
-    // MARK: Option group (radio / checkboxes)
-    private func optionGroupView(_ group: DishOptionGroup) -> some View {
-        let chosen = selection[group.id] ?? []
-        let isMissing = highlightedGroup == group.id
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(group.title)
-                        .font(.system(size: 22, weight: .bold))
-                        .foregroundColor(AppColor.textPrimary)
-                    Text(group.hint)
-                        .font(.system(size: 14))
-                        .foregroundColor(isMissing ? AppColor.primary : AppColor.textSecondary)
-                }
-                Spacer()
-                if group.isRequired {
-                    Text(tr("option_required"))
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(isMissing ? .white : AppColor.textPrimary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 5)
-                        .background(isMissing ? AppColor.primary : AppColor.searchBarBg)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                }
-            }
-            .padding(.bottom, 6)
-
-            ForEach(group.options) { option in
-                let isOn = chosen.contains(option.id)
-                let limitReached = !isOn && group.kind != .single && chosen.count >= group.maxSelection
-                Button { toggle(option, in: group) } label: {
-                    HStack(spacing: 12) {
-                        Text(group.kind == .remove ? "\(tr("option_without")) \(option.name.lowercased())" : option.name)
-                            .font(.system(size: 17))
-                            .foregroundColor(limitReached ? AppColor.textMuted : AppColor.textPrimary)
-                        Spacer()
-                        if option.price > 0 {
-                            Text("+\(formatTenge(option.price))")
-                                .font(.system(size: 15))
-                                .foregroundColor(AppColor.textSecondary)
-                        }
-                        if group.kind == .single {
-                            radio(isOn)
-                        } else {
-                            checkbox(isOn)
-                        }
+            // Several of the same option, as long as the group allows it
+            if isOn, case .multiple = group.kind {
+                HStack(spacing: 16) {
+                    Button { change(option, in: group, by: -1) } label: {
+                        Image(systemName: "minus").frame(width: 24, height: 24)
                     }
-                    .padding(.vertical, 13)
-                    .contentShape(Rectangle())
+                    Text("\(count)")
+                        .font(.system(size: 16, weight: .medium))
+                        .frame(minWidth: 14)
+                    Button { change(option, in: group, by: 1) } label: {
+                        Image(systemName: "plus").frame(width: 24, height: 24)
+                    }
+                    .disabled(chosenCount(group) >= group.maxSelection)
+                    .opacity(chosenCount(group) >= group.maxSelection ? 0.3 : 1)
                 }
+                .font(.system(size: 16, weight: .medium))
+                .foregroundColor(AppColor.textPrimary)
                 .buttonStyle(.plain)
-                .disabled(limitReached)
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 10)
     }
 
     private func toggle(_ option: DishOption, in group: DishOptionGroup) {
-        var chosen = selection[group.id] ?? []
+        var chosen = selection[group.id] ?? [:]
         switch group.kind {
         case .single:
-            chosen = [option.id]
+            chosen = [option.id: 1]
         case .multiple, .remove:
-            if chosen.contains(option.id) {
-                chosen.remove(option.id)
-            } else if chosen.count < group.maxSelection {
-                chosen.insert(option.id)
+            if chosen[option.id, default: 0] > 0 {
+                chosen[option.id] = nil
+            } else if chosen.values.reduce(0, +) < group.maxSelection {
+                chosen[option.id] = 1
             }
         }
         withAnimation(.easeInOut(duration: 0.12)) {
@@ -429,89 +316,185 @@ struct DishDetailSheet: View {
         }
     }
 
-    private func radio(_ isOn: Bool) -> some View {
-        ZStack {
-            Circle()
-                .stroke(isOn ? AppColor.primary : AppColor.textMuted, lineWidth: 2)
-                .frame(width: 26, height: 26)
-            if isOn {
-                Circle().fill(AppColor.primary).frame(width: 14, height: 14)
-            }
-        }
+    private func change(_ option: DishOption, in group: DishOptionGroup, by delta: Int) {
+        var chosen = selection[group.id] ?? [:]
+        let next = chosen[option.id, default: 0] + delta
+        guard delta < 0 || chosen.values.reduce(0, +) < group.maxSelection else { return }
+        chosen[option.id] = next > 0 ? next : nil
+        withAnimation(.easeInOut(duration: 0.12)) { selection[group.id] = chosen }
     }
 
     private func checkbox(_ isOn: Bool) -> some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 7)
-                .stroke(isOn ? AppColor.primary : AppColor.textMuted, lineWidth: 2)
-                .background(RoundedRectangle(cornerRadius: 7).fill(isOn ? AppColor.primary : Color.clear))
-                .frame(width: 26, height: 26)
+            RoundedRectangle(cornerRadius: 8)
+                .fill(isOn ? AppColor.primary : Color(hex: "#EDEEF0"))
+                .frame(width: 28, height: 28)
             if isOn {
                 Image(systemName: "checkmark")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.system(size: 14, weight: .bold))
                     .foregroundColor(.white)
             }
         }
     }
 
-    // MARK: Close button + compact title
-    private var topBar: some View {
-        HStack(spacing: 12) {
-            Button { dismiss() } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundColor(AppColor.textPrimary)
-                    .frame(width: 44, height: 44)
-                    .background(Color.white)
-                    .clipShape(Circle())
-                    .overlay(Circle().stroke(Color.black.opacity(0.08), lineWidth: 1))
-                    .shadow(color: Color.black.opacity(showCompactTitle ? 0 : 0.1), radius: 4, x: 0, y: 2)
+    // MARK: "You may also like" grid
+    private var suggestionsCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(tr("you_may_like"))
+                .font(.system(size: 22, weight: .heavy))
+                .foregroundColor(AppColor.textPrimary)
+                .padding(.horizontal, 20)
+
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 3),
+                      alignment: .leading, spacing: 18) {
+                ForEach(suggestions) { other in
+                    suggestionCell(other)
+                }
             }
-            if showCompactTitle {
-                Text(shownItem.name)
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundColor(AppColor.textPrimary)
-                    .lineLimit(1)
-                    .transition(.opacity)
-            }
-            Spacer()
+            .padding(.horizontal, 10)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(showCompactTitle ? Color.white : Color.clear)
-        .animation(.easeInOut(duration: 0.15), value: showCompactTitle)
+        .padding(.vertical, 20)
+        .background(AppColor.cardBackground)
+        .clipShape(RoundedRectangle(cornerRadius: 24))
     }
 
-    // MARK: Bottom "Add N for X ₸"
-    private func addButton(_ proxy: ScrollViewProxy) -> some View {
-        Button {
-            if let missing = missingGroup {
-                withAnimation(.easeInOut(duration: 0.3)) {
-                    highlightedGroup = missing.id
-                    proxy.scrollTo("group_\(missing.id)", anchor: .center)
+    private func suggestionCell(_ other: FoodMenuItem) -> some View {
+        let inCart = cartManager.countFor(menuItemId: other.id)
+        return VStack(alignment: .leading, spacing: 4) {
+            ZStack(alignment: .bottomTrailing) {
+                DishImageTile(imageName: other.imageUrl, cornerRadius: 18)
+                    .aspectRatio(0.9, contentMode: .fit)
+                Button {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                        _ = cartManager.addItem(other, restaurant: restaurant, fromSheet: true)
+                    }
+                } label: {
+                    ZStack {
+                        Circle()
+                            .fill(inCart > 0 ? AppColor.primary : Color.white)
+                            .frame(width: 36, height: 36)
+                            .shadow(color: Color.black.opacity(0.15), radius: 4, x: 0, y: 2)
+                        if inCart > 0 {
+                            Text("\(inCart)")
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundColor(.white)
+                        } else {
+                            Image(systemName: "plus")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundColor(AppColor.textPrimary)
+                        }
+                    }
                 }
-                return
+                .buttonStyle(.plain)
+                .padding(6)
             }
-            cartManager.addItem(shownItem, restaurant: restaurant, quantity: quantity, options: selectedOptions)
-            onAdded(shownItem, quantity)
-            dismiss()
-        } label: {
-            Text(missingGroup.map { String(format: tr("choose_option_group"), $0.title.lowercased()) }
-                 ?? String(format: tr("add_n_for"), quantity, formatTenge(unitPrice * Double(quantity))))
-                .font(.system(size: 17, weight: .bold))
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 17)
-                .background(missingGroup == nil ? AppColor.primary : AppColor.textPrimary.opacity(0.35))
-                .clipShape(Capsule())
-                .shadow(color: AppColor.primary.opacity(0.3), radius: 8, x: 0, y: 4)
+            .padding(.bottom, 4)
+
+            Text(other.formattedPrice)
+                .font(.system(size: 16, weight: .heavy))
+                .foregroundColor(AppColor.textPrimary)
+            Text(other.name)
+                .font(.system(size: 14))
+                .foregroundColor(AppColor.textPrimary)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+            if let weight = other.weight {
+                Text(weight)
+                    .font(.system(size: 13))
+                    .foregroundColor(AppColor.textSecondary)
+            }
+            if other.isPopular {
+                Text(tr("dish_badge_popular"))
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(AppColor.primary)
+            }
+        }
+        .padding(.horizontal, 2)
+        .contentShape(Rectangle())
+        .onTapGesture { shownItem = other }
+    }
+
+    // MARK: Pinned bottom bar: name · weight · price, then quantity and add
+    private func bottomBar(_ proxy: ScrollViewProxy) -> some View {
+        VStack(spacing: 14) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(shownItem.name)
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundColor(AppColor.textPrimary)
+                    .lineLimit(1)
+                if let weight = shownItem.weight {
+                    Text(weight)
+                        .font(.system(size: 14))
+                        .foregroundColor(AppColor.textSecondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                Text(formatTenge(unitPrice * Double(quantity)))
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundColor(AppColor.textPrimary)
+            }
+
+            HStack(spacing: 10) {
+                HStack(spacing: 0) {
+                    Button { if quantity > 1 { quantity -= 1 } } label: {
+                        Image(systemName: "minus")
+                            .frame(width: 48, height: 54)
+                            .foregroundColor(quantity > 1 ? AppColor.textPrimary : AppColor.textMuted)
+                    }
+                    .disabled(quantity <= 1)
+                    Text("\(quantity)")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(AppColor.textPrimary)
+                        .frame(minWidth: 28)
+                    Button { quantity += 1 } label: {
+                        Image(systemName: "plus")
+                            .frame(width: 48, height: 54)
+                            .foregroundColor(AppColor.textPrimary)
+                    }
+                }
+                .font(.system(size: 18, weight: .medium))
+                .buttonStyle(.plain)
+                .background(Self.pageBackground)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+
+                Button {
+                    if let missing = missingGroup {
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            highlightedGroup = missing.id
+                            proxy.scrollTo("group_\(missing.id)", anchor: .center)
+                        }
+                        return
+                    }
+                    let (dish, count) = (shownItem, quantity)
+                    let finish = {
+                        onAdded(dish, count)
+                        dismiss()
+                    }
+                    // Another venue's dishes in the cart → asked first, closes once added
+                    if cartManager.addItem(dish, restaurant: restaurant, quantity: count, options: selectedOptions,
+                                           fromSheet: true, onAdded: finish) {
+                        finish()
+                    }
+                } label: {
+                    Text(tr(missingGroup == nil ? "dish_add" : "dish_choose_options"))
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundColor(missingGroup == nil ? .white : AppColor.primary)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 54)
+                        .background(missingGroup == nil ? AppColor.primary : AppColor.primaryLight)
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                }
+                .buttonStyle(.plain)
+            }
         }
         .padding(.horizontal, 20)
-        .padding(.top, 8)
+        .padding(.top, 16)
         .padding(.bottom, 8)
         .background(
-            LinearGradient(colors: [Color.white.opacity(0), Color.white], startPoint: .top, endPoint: .center)
-                .ignoresSafeArea()
+            UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24)
+                .fill(AppColor.cardBackground)
+                .shadow(color: Color.black.opacity(0.08), radius: 12, x: 0, y: -4)
+                .ignoresSafeArea(edges: .bottom)
         )
     }
 
@@ -519,10 +502,8 @@ struct DishDetailSheet: View {
     private var fullImage: some View {
         ZStack(alignment: .topLeading) {
             Color.black.ignoresSafeArea()
-            if UIImage(named: shownItem.imageUrl) != nil {
-                Image(shownItem.imageUrl)
-                    .resizable()
-                    .scaledToFit()
+            if CatalogImage.exists(shownItem.imageUrl) {
+                CatalogImage(source: shownItem.imageUrl, contentMode: .fit)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             Button { showFullImage = false } label: {
@@ -536,19 +517,4 @@ struct DishDetailSheet: View {
             .padding(16)
         }
     }
-}
-
-private struct TintedIconLabelStyle: LabelStyle {
-    let tint: Color
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 4) {
-            configuration.icon.foregroundColor(tint)
-            configuration.title
-        }
-    }
-}
-
-private struct DishTitleMaxYKey: PreferenceKey {
-    static var defaultValue: CGFloat = .greatestFiniteMagnitude
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = min(value, nextValue()) }
 }

@@ -18,9 +18,17 @@ public record OrderResponse(
     String notes,
     BigDecimal itemsTotal,
     BigDecimal deliveryFee,
+    BigDecimal smallOrderFee,
+    BigDecimal surgeMultiplier,
+    BigDecimal deliveryDistanceKm,
     BigDecimal totalAmount,
     List<OrderItemResponse> items,
-    Instant createdAt
+    Instant createdAt,
+    BigDecimal bonusSpent,
+    BigDecimal bonusEarned,
+    /** Courier on the way, for the venue; null until a courier takes the order. */
+    String courierName,
+    String courierPhone
 ) {
     public record OrderItemResponse(
         String menuItemId,

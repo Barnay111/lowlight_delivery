@@ -120,8 +120,13 @@ object AuthManager {
         return null
     }
 
+    /** Backend session token, null for offline accounts */
+    val accessToken: String?
+        get() = if (::prefs.isInitialized) prefs.getString("access_token", null) else null
+
     fun logout() {
         prefs.edit().clear().apply()
+        LoyaltyManager.reset()
         user = null
     }
 

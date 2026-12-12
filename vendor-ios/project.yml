@@ -1,0 +1,27 @@
+name: LowlightVendor
+options:
+  bundleIdPrefix: kz.fangapp
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  LowlightVendor:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - LowlightVendor
+    settings:
+      base:
+        PRODUCT_NAME: "LowlightVendor"
+        PRODUCT_BUNDLE_IDENTIFIER: "kz.fangapp.vendor"
+        INFOPLIST_KEY_CFBundleDisplayName: "Lowlight Vendor"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: LowlightVendor/Info.plist
+        CODE_SIGN_IDENTITY: ""
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGNING_ALLOWED: NO

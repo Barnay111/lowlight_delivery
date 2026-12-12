@@ -74,8 +74,8 @@ func (s *Service) AvailableOrders(ctx context.Context, courierID uuid.UUID) ([]C
 	if err != nil {
 		return nil, err
 	}
-	if !profile.OnShift {
-		return []CourierOrderResponse{}, nil
+	if !profile.OnShift || venueCouriersOnly {
+		return []CourierOrderResponse{}, nil // venue couriers only: nothing for platform couriers
 	}
 	orders, err := store.ListUnassignedDeliveries(ctx, s.pool, time.Now().Add(-6*time.Hour))
 	if err != nil {
@@ -103,6 +103,9 @@ func (s *Service) AcceptOrder(ctx context.Context, courierID, orderID uuid.UUID)
 	profile, err := store.GetOrCreateCourierProfile(ctx, s.pool, courierID)
 	if err != nil {
 		return nil, err
+	}
+	if venueCouriersOnly {
+		return nil, apperr.Conflict("Сейчас заказы доставляют курьеры заведений")
 	}
 	if !profile.OnShift {
 		return nil, apperr.BadRequest("Начните смену, чтобы брать заказы")

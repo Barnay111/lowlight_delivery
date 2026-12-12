@@ -60,6 +60,11 @@ struct BackendCreateOrderRequest: Codable {
     let deliveryAddress: String?
     let notes: String?
     let items: [BackendOrderItemRequest]
+    /// Venue bonuses to spend; nil = none (server checks balance and the venue's limit)
+    var bonusToSpend: Double? = nil
+    /// Delivery point: the server prices delivery by distance from the venue
+    var deliveryLatitude: Double? = nil
+    var deliveryLongitude: Double? = nil
     
     struct BackendOrderItemRequest: Codable {
         let menuItemId: String
@@ -73,7 +78,11 @@ struct BackendOrderResponse: Codable {
     let id: String
     let status: String
     let totalPrice: Double?
+    let deliveryFee: Double?
+    let smallOrderFee: Double?
     let createdAt: String?
+    let bonusSpent: Double?
+    let bonusEarned: Double?
 }
 
 // MARK: - API Client Service
@@ -99,83 +108,6 @@ final class APIClient: ObservableObject {
         self.baseURLString = url
     }
     
-    // MARK: - Fetch Restaurants
-    func fetchRestaurants(query: String? = nil, tag: String? = nil) async -> [Restaurant] {
-        var components = URLComponents(string: "\(baseURLString)/restaurants")
-        var queryItems: [URLQueryItem] = []
-        if let query, !query.isEmpty { queryItems.append(URLQueryItem(name: "query", value: query)) }
-        if let tag, tag != "All" { queryItems.append(URLQueryItem(name: "tag", value: tag)) }
-        if !queryItems.isEmpty { components?.queryItems = queryItems }
-        
-        guard let url = components?.url else { return MockData.restaurants }
-        
-        do {
-            let (data, response) = try await session.data(from: url)
-            guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
-                return MockData.restaurants
-            }
-            let backendList = try JSONDecoder().decode([BackendRestaurantResponse].self, from: data)
-            DispatchQueue.main.async { self.isConnectedToLiveBackend = true }
-            return backendList.map { item in
-                let tag = item.cuisineTags?.joined(separator: ", ") ?? "Fast Food"
-                return Restaurant(
-                    id: item.id,
-                    name: item.nameEn ?? item.nameRu ?? "Restaurant",
-                    rating: item.rating ?? 4.6,
-                    reviewsCount: 1500,
-                    deliveryTimeMin: item.deliveryTimeMin ?? 35,
-                    deliveryTimeMax: item.deliveryTimeMax ?? 40,
-                    priceCategory: "$$",
-                    cuisineTypeRu: item.cuisineTags?.joined(separator: ", ") ?? "Фастфуд",
-                    cuisineTypeKk: item.cuisineTags?.joined(separator: ", ") ?? "Фастфуд",
-                    cuisineTypeEn: tag,
-                    imageUrl: item.imageUrl ?? "logo_bk",
-                    bannerUrl: item.bannerUrl ?? "logo_bk",
-                    address: item.address ?? "Main Boulevard, Faisalabad",
-                    city: item.city ?? "Faisalabad",
-                    deliveryFee: item.deliveryFee ?? 2.0,
-                    freeDeliveryThreshold: 15.0,
-                    isOpen: item.open ?? true,
-                    tags: ["All", "Top Rated", "Popular", "Fast Delivery"],
-                    menuItems: MockData.burgerKingMenu
-                )
-            }
-        } catch {
-            DispatchQueue.main.async { self.isConnectedToLiveBackend = false }
-            return MockData.restaurants
-        }
-    }
-    
-    // MARK: - Fetch Categories
-    func fetchCategories() async -> [FoodCategory] {
-        guard let url = URL(string: "\(baseURLString)/categories") else {
-            return MockData.categories
-        }
-        do {
-            let (data, response) = try await session.data(from: url)
-            guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
-                return MockData.categories
-            }
-            let backendCategories = try JSONDecoder().decode([BackendCategoryResponse].self, from: data)
-            DispatchQueue.main.async { self.isConnectedToLiveBackend = true }
-            if backendCategories.isEmpty { return MockData.categories }
-            return backendCategories.enumerated().map { index, cat in
-                let img = ["cat_pizza", "cat_burger", "cat_wrap", "cat_drinks", "cat_dessert"][index % 5]
-                let name = cat.nameEn ?? cat.nameRu ?? "Category"
-                return FoodCategory(
-                    id: cat.id,
-                    nameRu: cat.nameRu ?? name,
-                    nameKk: cat.nameEn ?? name,
-                    nameEn: name,
-                    imageName: img,
-                    iconUrl: cat.iconUrl
-                )
-            }
-        } catch {
-            return MockData.categories
-        }
-    }
-    
     // MARK: - Submit Order
     func placeOrder(
         restaurantId: String,
@@ -188,17 +120,27 @@ final class APIClient: ObservableObject {
         orderType: OrderType = .delivery,
         deliveryAddress: String,
         estimatedTime: String = "35 - 40 min",
-        paymentMethod: PaymentMethod
+        paymentMethod: PaymentMethod,
+        bonusToSpend: Double = 0,
+        bonusToEarn: Double = 0
     ) async throws -> PlacedOrder {
+        // The catalog id is the venue's app key ("rest_bk"); the order API needs its UUID.
+        let cafeId = await MainActor.run {
+            CatalogStore.shared.restaurants.first { $0.id == restaurantId }?.backendId ?? restaurantId
+        }
+        let point = orderType == .delivery ? DeliveryPricingService.shared.knownCoordinate(for: deliveryAddress) : nil
         let orderReq = BackendCreateOrderRequest(
-            cafeId: restaurantId,
+            cafeId: cafeId,
             orderType: orderType.rawValue,
             paymentMethod: paymentMethod.rawValue,
             customerName: UserProfileManager.shared.profile.name.isEmpty ? "Guest" : UserProfileManager.shared.profile.name,
             customerPhone: UserProfileManager.shared.profile.phone,
             deliveryAddress: deliveryAddress,
             notes: "",
-            items: items.map { BackendCreateOrderRequest.BackendOrderItemRequest(menuItemId: $0.menuItem.id, quantity: $0.quantity, options: $0.options.map { "\($0.groupId):\($0.optionId)" }) }
+            items: items.map { BackendCreateOrderRequest.BackendOrderItemRequest(menuItemId: $0.menuItem.id, quantity: $0.quantity, options: $0.options.flatMap { o in Array(repeating: "\(o.groupId):\(o.optionId)", count: o.quantity) }) },
+            bonusToSpend: bonusToSpend > 0 ? bonusToSpend : nil,
+            deliveryLatitude: point?.latitude,
+            deliveryLongitude: point?.longitude
         )
         
         let orderId = "#\(Int.random(in: 100000...999999))"
@@ -215,7 +157,10 @@ final class APIClient: ObservableObject {
             orderType: orderType.rawValue,
             status: "Order Confirmed",
             createdAt: Date(),
-            estimatedDeliveryTime: estimatedTime
+            estimatedDeliveryTime: estimatedTime,
+            bonusSpent: bonusToSpend,
+            bonusToEarn: bonusToEarn,
+            isOnServer: false
         )
         
         guard let url = URL(string: "\(baseURLString)/orders") else {
@@ -225,6 +170,10 @@ final class APIClient: ObservableObject {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        // Bonuses are per client: the server needs to know who is ordering
+        if let token = Keychain.get("access_token") {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
         
         do {
             request.httpBody = try JSONEncoder().encode(orderReq)
@@ -236,7 +185,7 @@ final class APIClient: ObservableObject {
                         restaurantName: restaurantName,
                         itemsCount: items.reduce(0) { $0 + $1.quantity },
                         subtotal: subtotal,
-                        deliveryFee: deliveryFee,
+                        deliveryFee: (decoded.deliveryFee ?? deliveryFee) + (decoded.smallOrderFee ?? 0),
                         discount: discount,
                         total: decoded.totalPrice ?? total,
                         address: deliveryAddress,
@@ -244,7 +193,10 @@ final class APIClient: ObservableObject {
                         orderType: orderType.rawValue,
                         status: decoded.status,
                         createdAt: Date(),
-                        estimatedDeliveryTime: estimatedTime
+                        estimatedDeliveryTime: estimatedTime,
+                        bonusSpent: decoded.bonusSpent ?? 0,
+                        bonusToEarn: bonusToEarn,
+                        isOnServer: true
                     )
                 }
             }

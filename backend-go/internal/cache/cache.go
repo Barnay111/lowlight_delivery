@@ -48,3 +48,17 @@ func Get[T any](ctx context.Context, c *Cache, key string, compute func() (T, er
 	}
 	return v, nil
 }
+
+// Evict drops cached keys so the next read recomputes them; errors only log.
+func (c *Cache) Evict(ctx context.Context, keys ...string) {
+	if c == nil || c.rdb == nil || len(keys) == 0 {
+		return
+	}
+	full := make([]string, len(keys))
+	for i, k := range keys {
+		full[i] = "cache:" + k
+	}
+	if err := c.rdb.Del(ctx, full...).Err(); err != nil {
+		slog.Warn("cache DEL failed", "keys", keys, "err", err)
+	}
+}

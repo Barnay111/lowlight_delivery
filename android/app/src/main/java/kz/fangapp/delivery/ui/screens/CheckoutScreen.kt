@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Money
@@ -26,6 +27,10 @@ import kz.fangapp.delivery.data.model.PlacedOrder
 import kz.fangapp.delivery.data.model.formatTenge
 import kz.fangapp.delivery.data.state.*
 import kz.fangapp.delivery.ui.components.StepProgressBar
+import kz.fangapp.delivery.ui.components.DeliveryQuoteEffect
+import kz.fangapp.delivery.ui.components.DeliveryQuoteHints
+import kz.fangapp.delivery.ui.components.SmallOrderHint
+import kz.fangapp.delivery.data.remote.DeliveryQuoteClient
 import kz.fangapp.delivery.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -38,9 +43,13 @@ fun CheckoutScreen(
     val lang by LocalizationManager.currentLanguage.collectAsState()
     var showAddCard by remember { mutableStateOf(false) }
     val selectedCard = SavedCardsManager.selected
-    val canSubmit = CartManager.items.isNotEmpty() && selectedCard != null
+    // Android has no pickup flow yet, so a venue without couriers of its own cannot be ordered from here.
+    val venueDelivers = CartManager.activeRestaurant?.deliveryEnabled ?: true
+    val canSubmit = CartManager.items.isNotEmpty() && selectedCard != null && !DeliveryQuoteClient.outOfZone.value && venueDelivers
     var showSuccessDialog by remember { mutableStateOf(false) }
     var placedOrder by remember { mutableStateOf<PlacedOrder?>(null) }
+    LaunchedEffect(Unit) { LoyaltyManager.refresh() }
+    DeliveryQuoteEffect()
 
     Scaffold(
         topBar = {
@@ -149,6 +158,60 @@ fun CheckoutScreen(
                 }
             }
 
+            CartManager.activeRestaurant?.let { restaurant ->
+                val balance = LoyaltyManager.balance(restaurant.id)
+                if (restaurant.loyalty != null || balance > 0) item {
+                    // Venue bonuses: spend / earn
+                    val available = LoyaltyManager.maxRedeemable(restaurant, CartManager.subtotal)
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = CardWhite),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(PrimaryOrange.copy(alpha = 0.12f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Default.CardGiftcard, contentDescription = null, tint = PrimaryOrange, modifier = Modifier.size(20.dp))
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(tr("bonus_title"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                                    Text("${tr("bonus_balance")}: ${formatTenge(balance)}", fontSize = 12.sp, color = TextGray)
+                                }
+                                Switch(
+                                    checked = CartManager.useBonuses.value && available > 0,
+                                    onCheckedChange = { CartManager.useBonuses.value = it },
+                                    enabled = available > 0,
+                                    colors = SwitchDefaults.colors(checkedTrackColor = PrimaryOrange)
+                                )
+                            }
+                            if (available > 0) {
+                                Text(tr("bonus_can_spend").replace("{amount}", formatTenge(available)), fontSize = 12.sp, color = TextGray)
+                            } else if (balance <= 0) {
+                                Text(tr("bonus_none_yet"), fontSize = 12.sp, color = TextGray)
+                            }
+                            val earn = CartManager.bonusToEarn
+                            if (earn > 0) {
+                                Text(
+                                    tr("bonus_will_earn").replace("{amount}", formatTenge(earn)),
+                                    fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = DiscountGreen
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             item {
                 // Cost Breakdown Card
                 Card(
@@ -164,15 +227,28 @@ fun CheckoutScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         SummaryRow(label = tr("subtotal"), value = formatTenge(CartManager.subtotal))
-                        SummaryRow(label = tr("delivery_fee"), value = formatTenge(CartManager.deliveryFee.value))
+                        SummaryRow(label = tr("delivery_fee"), value = deliveryFeeText(CartManager.deliveryFee.value))
+                        DeliveryQuoteHints()
+                        Text(
+                            text = tr(if (venueDelivers) "venue_courier_note" else "pickup_only_hint"),
+                            fontSize = 12.sp,
+                            color = if (venueDelivers) TextGray else Color(0xFFB45309)
+                        )
+                        if (CartManager.smallOrderFee.value > 0) {
+                            SummaryRow(label = tr("small_order_fee"), value = formatTenge(CartManager.smallOrderFee.value))
+                            SmallOrderHint()
+                        }
                         SummaryRow(label = tr("discount"), value = "-${formatTenge(CartManager.discount)}", valueColor = DiscountGreen)
+                        if (CartManager.bonusToSpend > 0) {
+                            SummaryRow(label = tr("bonus_paid_with"), value = "-${formatTenge(CartManager.bonusToSpend)}", valueColor = DiscountGreen)
+                        }
                         Divider(color = DividerGray, thickness = 1.dp)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(text = tr("total"), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                            Text(text = formatTenge(CartManager.total), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                            Text(text = formatTenge(CartManager.totalToPay), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextDark)
                         }
                     }
                 }
@@ -190,15 +266,22 @@ fun CheckoutScreen(
                             restaurantName = CartManager.activeRestaurantName.value,
                             itemsCount = CartManager.totalItemCount,
                             subtotal = CartManager.subtotal,
-                            deliveryFee = CartManager.deliveryFee.value,
+                            deliveryFee = CartManager.deliveryFee.value + CartManager.smallOrderFee.value,
                             discount = CartManager.discount,
-                            total = CartManager.total,
+                            total = CartManager.totalToPay,
                             address = LocationManager.selectedAddress.value,
                             paymentMethod = "${PaymentMethod.PAY_ONLINE.title} · ${selectedCard?.maskedTitle.orEmpty()}",
                             orderType = "Delivery",
                             status = "Confirmed",
-                            estimatedDeliveryTime = est
-                        )
+                            estimatedDeliveryTime = est,
+                            bonusSpent = CartManager.bonusToSpend,
+                            bonusToEarn = CartManager.bonusToEarn
+                        ).also { order ->
+                            // No order API on Android yet: the order stays local, so do its bonuses
+                            CartManager.activeRestaurant?.let { restaurant ->
+                                LoyaltyManager.recordOfflineOrder(order.id, restaurant, order.subtotal, order.bonusSpent)
+                            }
+                        }
                         showSuccessDialog = true
                     },
                     enabled = canSubmit,
@@ -245,6 +328,13 @@ fun CheckoutScreen(
                 Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(text = "${tr("order_id")}: ${order.id}", fontWeight = FontWeight.Medium)
                     Text(text = "${tr("estimated_arrival")}: 🔥 ${order.estimatedDeliveryTime}")
+                    Text(text = "${tr("delivered_by")}: ${tr("venue_courier_short")}")
+                    if (order.bonusSpent > 0) {
+                        Text(text = "${tr("bonus_paid_with")}: -${formatTenge(order.bonusSpent)}", color = DiscountGreen)
+                    }
+                    if (order.bonusToEarn > 0) {
+                        Text(text = "${tr("bonus_after_delivery")}: +${formatTenge(order.bonusToEarn)}", color = DiscountGreen)
+                    }
                     Text(text = "${tr("amount_paid")}: ${formatTenge(order.total)}", fontWeight = FontWeight.Bold, color = PrimaryOrange)
                 }
             },

@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0A7B7B1FF86C5BDE7202934E /* dish_burger_bacon.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 42B2BBF0C12ADDE184A60065 /* dish_burger_bacon.jpg */; };
+		0C61219D184C09366CE6412D /* CatalogImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 760E61BE1495412E00B8309B /* CatalogImage.swift */; };
 		0E124F2EDE8F6C628F444CB3 /* HomeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 490C364D9528415394872B81 /* HomeViews.swift */; };
 		0EEF1779082E0B2C3618E8F7 /* CartScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1405BD64432ADD1EC7EE94C /* CartScreen.swift */; };
 		1564F005BBB4B9306A49628F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6A39E1774F5695399F7ED56E /* Assets.xcassets */; };
@@ -17,95 +17,59 @@
 		304F3A4049A121BA605E5FEB /* MapAddressPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78E62BAE745740A8F4CBD93F /* MapAddressPicker.swift */; };
 		358F70533AAEA3637601E06B /* AuthManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95B8A8CC838F6D140633BE43 /* AuthManager.swift */; };
 		474C195974E24E68F6EC466C /* HomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DFBA383741D2B56249CF580 /* HomeScreen.swift */; };
-		47CA695501D91E1F79BAA7F2 /* rest_bk.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 3A1F2109E1E8DBAF1576067F /* rest_bk.jpg */; };
-		50E5758BCC9DB3866DCF4E7A /* dish_burger_classic.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 382FC0AF5B908AE813B0A75B /* dish_burger_classic.jpg */; };
-		581A96F1E1934AD7A4CC567A /* logo_pizzahut.png in Resources */ = {isa = PBXBuildFile; fileRef = BCF6A55C07E78B40E098C7E8 /* logo_pizzahut.png */; };
-		5999CEAA77878AC71D8902CC /* rest_mcd.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 63C8961F164A610037FE7CC5 /* rest_mcd.jpg */; };
-		6562DC81E7DB9DA7662C4DC0 /* rest_dominos.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 1560992435F7743CF1C40489 /* rest_dominos.jpg */; };
 		664F5D20F30CE12CD9044334 /* CustomTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDEB8C0235A816D29D87F9FF /* CustomTabBar.swift */; };
-		6ACE52AEBD6BE5292F6BA428 /* cat_drinks.jpg in Resources */ = {isa = PBXBuildFile; fileRef = EAF5D46D9E1D1681675DA3ED /* cat_drinks.jpg */; };
 		6B0F12297B508CE65CE9F954 /* LocalizationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = D54C82FBED150A1108A5CCB4 /* LocalizationManager.swift */; };
 		6B5CA8399E61B7A36CAA763E /* SearchDiscoveryScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCD6C8DD14B759AD4C4AC6BC /* SearchDiscoveryScreen.swift */; };
-		714BC181A9474D0B279D4C08 /* banner_burger.jpg in Resources */ = {isa = PBXBuildFile; fileRef = F8A78238260BE40A8B8D878C /* banner_burger.jpg */; };
-		728CFF7BAEF5A8A2B9727ACA /* dish_lava_cake.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 00C843EC8584A91027C6F6D5 /* dish_lava_cake.jpg */; };
 		79EA8A392A2FC9CD81DC5A81 /* StateManagers.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE2EA56CBCD1088ED9396F8B /* StateManagers.swift */; };
 		89EE21F2B541CE06BCA82C8B /* CheckoutScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08F10A818540DB0A1D40A30A /* CheckoutScreen.swift */; };
-		921C479C7DC1805A5C65C0FF /* dish_pizza_pep.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 1A38FE1910A5BF28854C3087 /* dish_pizza_pep.jpg */; };
-		98069EC883E01DDC16EEBADE /* MockData.swift in Sources */ = {isa = PBXBuildFile; fileRef = C60166B2D4036131E5125E2C /* MockData.swift */; };
 		990DF4E8011212794DFD19F8 /* DGISClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80DA2E4D6D2AB37905A3DAE4 /* DGISClient.swift */; };
 		9ADF3768F7C3E87D8D914CBB /* UIComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E18B3044C1BF061D933BFF4 /* UIComponents.swift */; };
-		A491EC10F6B2CE8A3825A54C /* cat_dessert.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 8A03496A1AF589819ED05D75 /* cat_dessert.jpg */; };
 		A565F31A1C0B518AE5FAEA7A /* RestaurantDetailScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFDD0013FF60EDF05C5B2396 /* RestaurantDetailScreen.swift */; };
 		AFCE54DB3B13276510021371 /* DGISMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 061787D7E60E7F33AE2CC336 /* DGISMapView.swift */; };
 		B70C8B62964FFAD23FC4E360 /* FangDeliveryApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE1DCDC0079612A613087976 /* FangDeliveryApp.swift */; };
-		C0EAA1D186C7D1ED0BAC6559 /* cat_pizza.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 0EC1CE00027A94B96D957DAA /* cat_pizza.jpg */; };
 		C2C95949C6A564429B7F9DC7 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0132DB6C79EC8100BE498782 /* APIClient.swift */; };
-		C7EE8A900C2DB5DEDFF6F93F /* logo_bk.png in Resources */ = {isa = PBXBuildFile; fileRef = 963B072B13598C5FC5579075 /* logo_bk.png */; };
 		C87AEC9EAB1FFEC2B4472E47 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DEF02764D01A4ED516CB5FC /* AppTheme.swift */; };
-		D13D7273E0702DAC9344683A /* dish_chicken.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 657FF6F55316C390CB2B352F /* dish_chicken.jpg */; };
-		D54DB34DA57F9B21C2EEB239 /* logo_mcd.png in Resources */ = {isa = PBXBuildFile; fileRef = 3C6574FBBF5E4AA01982DDD0 /* logo_mcd.png */; };
 		E0E3587B350FD4CE2FA5DD74 /* DishOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 715F8923BA6BB8B267F8A887 /* DishOptions.swift */; };
-		E7A0E2DB18B2FD6820CEB4F6 /* logo_dominos.png in Resources */ = {isa = PBXBuildFile; fileRef = EEC303A2E89C66978CBB3781 /* logo_dominos.png */; };
 		E8DEC0E58CA47BD5E3549F47 /* AuthScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A48522681652EB3378F35B3 /* AuthScreen.swift */; };
 		EBAC92EC8076D88E7899C6E7 /* CartManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96EE868C8B87A86755B843BB /* CartManager.swift */; };
 		ED11AB6E1C5BFE2D99C54DC4 /* LegalDocs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CD654FC58E205661D6B84B1 /* LegalDocs.swift */; };
-		EDD16EF076C37AD1371394DD /* cat_wrap.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 293532EAB10E11DC505948F5 /* cat_wrap.jpg */; };
 		EE2A7783C7CDF3F06DD386F5 /* AppModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5615F4C1607116F32C12307 /* AppModels.swift */; };
-		F2282D8048ADA299089813F8 /* rest_pizzahut.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 5C07C0C16F3BEA35B131472A /* rest_pizzahut.jpg */; };
 		F70527E7BBF39E60227C2F62 /* ProfileAndFavoritesViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8D5D00A10CAE3AFAE726A8C /* ProfileAndFavoritesViews.swift */; };
-		FAFA9FB739469212801F7A8D /* cat_burger.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 1AD64C530216F858574D2F0E /* cat_burger.jpg */; };
+		FC04DAC6F982756F689BD593 /* CatalogStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF80FF12523B546C247F9372 /* CatalogStore.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		00C843EC8584A91027C6F6D5 /* dish_lava_cake.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = dish_lava_cake.jpg; sourceTree = "<group>"; };
 		0132DB6C79EC8100BE498782 /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
 		061787D7E60E7F33AE2CC336 /* DGISMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DGISMapView.swift; sourceTree = "<group>"; };
 		08F10A818540DB0A1D40A30A /* CheckoutScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckoutScreen.swift; sourceTree = "<group>"; };
-		0EC1CE00027A94B96D957DAA /* cat_pizza.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = cat_pizza.jpg; sourceTree = "<group>"; };
 		0EE826DD808F3125EACCEFBD /* ProfileSubscreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileSubscreens.swift; sourceTree = "<group>"; };
-		1560992435F7743CF1C40489 /* rest_dominos.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = rest_dominos.jpg; sourceTree = "<group>"; };
-		1A38FE1910A5BF28854C3087 /* dish_pizza_pep.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = dish_pizza_pep.jpg; sourceTree = "<group>"; };
-		1AD64C530216F858574D2F0E /* cat_burger.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = cat_burger.jpg; sourceTree = "<group>"; };
 		1E18B3044C1BF061D933BFF4 /* UIComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UIComponents.swift; sourceTree = "<group>"; };
 		23BC3A36E7B9C9F04793D69F /* FangDelivery.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FangDelivery.entitlements; sourceTree = "<group>"; };
-		293532EAB10E11DC505948F5 /* cat_wrap.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = cat_wrap.jpg; sourceTree = "<group>"; };
-		382FC0AF5B908AE813B0A75B /* dish_burger_classic.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = dish_burger_classic.jpg; sourceTree = "<group>"; };
-		3A1F2109E1E8DBAF1576067F /* rest_bk.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = rest_bk.jpg; sourceTree = "<group>"; };
-		3C6574FBBF5E4AA01982DDD0 /* logo_mcd.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = logo_mcd.png; sourceTree = "<group>"; };
 		3CD654FC58E205661D6B84B1 /* LegalDocs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegalDocs.swift; sourceTree = "<group>"; };
-		42B2BBF0C12ADDE184A60065 /* dish_burger_bacon.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = dish_burger_bacon.jpg; sourceTree = "<group>"; };
 		490C364D9528415394872B81 /* HomeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeViews.swift; sourceTree = "<group>"; };
-		5C07C0C16F3BEA35B131472A /* rest_pizzahut.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = rest_pizzahut.jpg; sourceTree = "<group>"; };
 		5DEF02764D01A4ED516CB5FC /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
-		63C8961F164A610037FE7CC5 /* rest_mcd.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = rest_mcd.jpg; sourceTree = "<group>"; };
-		657FF6F55316C390CB2B352F /* dish_chicken.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = dish_chicken.jpg; sourceTree = "<group>"; };
 		6A39E1774F5695399F7ED56E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		6A48522681652EB3378F35B3 /* AuthScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthScreen.swift; sourceTree = "<group>"; };
 		715F8923BA6BB8B267F8A887 /* DishOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DishOptions.swift; sourceTree = "<group>"; };
+		760E61BE1495412E00B8309B /* CatalogImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogImage.swift; sourceTree = "<group>"; };
 		78E62BAE745740A8F4CBD93F /* MapAddressPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapAddressPicker.swift; sourceTree = "<group>"; };
 		7DFBA383741D2B56249CF580 /* HomeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeScreen.swift; sourceTree = "<group>"; };
 		80DA2E4D6D2AB37905A3DAE4 /* DGISClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DGISClient.swift; sourceTree = "<group>"; };
-		8A03496A1AF589819ED05D75 /* cat_dessert.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = cat_dessert.jpg; sourceTree = "<group>"; };
 		8D9FA1A419CDDA774973D62B /* DeliveryPricing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeliveryPricing.swift; sourceTree = "<group>"; };
 		95B8A8CC838F6D140633BE43 /* AuthManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthManager.swift; sourceTree = "<group>"; };
-		963B072B13598C5FC5579075 /* logo_bk.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = logo_bk.png; sourceTree = "<group>"; };
 		96EE868C8B87A86755B843BB /* CartManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CartManager.swift; sourceTree = "<group>"; };
 		A1405BD64432ADD1EC7EE94C /* CartScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CartScreen.swift; sourceTree = "<group>"; };
 		ADB0013B2BA08DE8505A515B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
-		BCF6A55C07E78B40E098C7E8 /* logo_pizzahut.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = logo_pizzahut.png; sourceTree = "<group>"; };
 		BDEB8C0235A816D29D87F9FF /* CustomTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomTabBar.swift; sourceTree = "<group>"; };
 		C5615F4C1607116F32C12307 /* AppModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModels.swift; sourceTree = "<group>"; };
-		C60166B2D4036131E5125E2C /* MockData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockData.swift; sourceTree = "<group>"; };
+		CF80FF12523B546C247F9372 /* CatalogStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogStore.swift; sourceTree = "<group>"; };
 		CFDD0013FF60EDF05C5B2396 /* RestaurantDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestaurantDetailScreen.swift; sourceTree = "<group>"; };
 		D54C82FBED150A1108A5CCB4 /* LocalizationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationManager.swift; sourceTree = "<group>"; };
 		DCD6C8DD14B759AD4C4AC6BC /* SearchDiscoveryScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchDiscoveryScreen.swift; sourceTree = "<group>"; };
 		E92488E230274D894F4B6CE6 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
-		EAF5D46D9E1D1681675DA3ED /* cat_drinks.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = cat_drinks.jpg; sourceTree = "<group>"; };
 		EB0C5700158C05E2E5173379 /* FangDelivery.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = FangDelivery.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EC94516851B72DCE69C2D559 /* DishDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DishDetailSheet.swift; sourceTree = "<group>"; };
 		EE2EA56CBCD1088ED9396F8B /* StateManagers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StateManagers.swift; sourceTree = "<group>"; };
-		EEC303A2E89C66978CBB3781 /* logo_dominos.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = logo_dominos.png; sourceTree = "<group>"; };
-		F8A78238260BE40A8B8D878C /* banner_burger.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = banner_burger.jpg; sourceTree = "<group>"; };
 		F8D5D00A10CAE3AFAE726A8C /* ProfileAndFavoritesViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileAndFavoritesViews.swift; sourceTree = "<group>"; };
 		FE1DCDC0079612A613087976 /* FangDeliveryApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FangDeliveryApp.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -115,7 +79,6 @@
 			isa = PBXGroup;
 			children = (
 				6A39E1774F5695399F7ED56E /* Assets.xcassets */,
-				C58E821AB877A73B1795D117 /* Images */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -133,11 +96,11 @@
 			children = (
 				0132DB6C79EC8100BE498782 /* APIClient.swift */,
 				95B8A8CC838F6D140633BE43 /* AuthManager.swift */,
+				CF80FF12523B546C247F9372 /* CatalogStore.swift */,
 				8D9FA1A419CDDA774973D62B /* DeliveryPricing.swift */,
 				80DA2E4D6D2AB37905A3DAE4 /* DGISClient.swift */,
 				3CD654FC58E205661D6B84B1 /* LegalDocs.swift */,
 				D54C82FBED150A1108A5CCB4 /* LocalizationManager.swift */,
-				C60166B2D4036131E5125E2C /* MockData.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -257,32 +220,6 @@
 			path = Profile;
 			sourceTree = "<group>";
 		};
-		C58E821AB877A73B1795D117 /* Images */ = {
-			isa = PBXGroup;
-			children = (
-				F8A78238260BE40A8B8D878C /* banner_burger.jpg */,
-				1AD64C530216F858574D2F0E /* cat_burger.jpg */,
-				8A03496A1AF589819ED05D75 /* cat_dessert.jpg */,
-				EAF5D46D9E1D1681675DA3ED /* cat_drinks.jpg */,
-				0EC1CE00027A94B96D957DAA /* cat_pizza.jpg */,
-				293532EAB10E11DC505948F5 /* cat_wrap.jpg */,
-				42B2BBF0C12ADDE184A60065 /* dish_burger_bacon.jpg */,
-				382FC0AF5B908AE813B0A75B /* dish_burger_classic.jpg */,
-				657FF6F55316C390CB2B352F /* dish_chicken.jpg */,
-				00C843EC8584A91027C6F6D5 /* dish_lava_cake.jpg */,
-				1A38FE1910A5BF28854C3087 /* dish_pizza_pep.jpg */,
-				963B072B13598C5FC5579075 /* logo_bk.png */,
-				EEC303A2E89C66978CBB3781 /* logo_dominos.png */,
-				3C6574FBBF5E4AA01982DDD0 /* logo_mcd.png */,
-				BCF6A55C07E78B40E098C7E8 /* logo_pizzahut.png */,
-				3A1F2109E1E8DBAF1576067F /* rest_bk.jpg */,
-				1560992435F7743CF1C40489 /* rest_dominos.jpg */,
-				63C8961F164A610037FE7CC5 /* rest_mcd.jpg */,
-				5C07C0C16F3BEA35B131472A /* rest_pizzahut.jpg */,
-			);
-			path = Images;
-			sourceTree = "<group>";
-		};
 		CE238AF5EBA5A9E3273F012B /* Theme */ = {
 			isa = PBXGroup;
 			children = (
@@ -312,6 +249,7 @@
 		FFE0C9B84D04DC04A731D760 /* Components */ = {
 			isa = PBXGroup;
 			children = (
+				760E61BE1495412E00B8309B /* CatalogImage.swift */,
 				BDEB8C0235A816D29D87F9FF /* CustomTabBar.swift */,
 				061787D7E60E7F33AE2CC336 /* DGISMapView.swift */,
 				78E62BAE745740A8F4CBD93F /* MapAddressPicker.swift */,
@@ -377,25 +315,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				1564F005BBB4B9306A49628F /* Assets.xcassets in Resources */,
-				714BC181A9474D0B279D4C08 /* banner_burger.jpg in Resources */,
-				FAFA9FB739469212801F7A8D /* cat_burger.jpg in Resources */,
-				A491EC10F6B2CE8A3825A54C /* cat_dessert.jpg in Resources */,
-				6ACE52AEBD6BE5292F6BA428 /* cat_drinks.jpg in Resources */,
-				C0EAA1D186C7D1ED0BAC6559 /* cat_pizza.jpg in Resources */,
-				EDD16EF076C37AD1371394DD /* cat_wrap.jpg in Resources */,
-				0A7B7B1FF86C5BDE7202934E /* dish_burger_bacon.jpg in Resources */,
-				50E5758BCC9DB3866DCF4E7A /* dish_burger_classic.jpg in Resources */,
-				D13D7273E0702DAC9344683A /* dish_chicken.jpg in Resources */,
-				728CFF7BAEF5A8A2B9727ACA /* dish_lava_cake.jpg in Resources */,
-				921C479C7DC1805A5C65C0FF /* dish_pizza_pep.jpg in Resources */,
-				C7EE8A900C2DB5DEDFF6F93F /* logo_bk.png in Resources */,
-				E7A0E2DB18B2FD6820CEB4F6 /* logo_dominos.png in Resources */,
-				D54DB34DA57F9B21C2EEB239 /* logo_mcd.png in Resources */,
-				581A96F1E1934AD7A4CC567A /* logo_pizzahut.png in Resources */,
-				47CA695501D91E1F79BAA7F2 /* rest_bk.jpg in Resources */,
-				6562DC81E7DB9DA7662C4DC0 /* rest_dominos.jpg in Resources */,
-				5999CEAA77878AC71D8902CC /* rest_mcd.jpg in Resources */,
-				F2282D8048ADA299089813F8 /* rest_pizzahut.jpg in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -413,6 +332,8 @@
 				E8DEC0E58CA47BD5E3549F47 /* AuthScreen.swift in Sources */,
 				EBAC92EC8076D88E7899C6E7 /* CartManager.swift in Sources */,
 				0EEF1779082E0B2C3618E8F7 /* CartScreen.swift in Sources */,
+				0C61219D184C09366CE6412D /* CatalogImage.swift in Sources */,
+				FC04DAC6F982756F689BD593 /* CatalogStore.swift in Sources */,
 				89EE21F2B541CE06BCA82C8B /* CheckoutScreen.swift in Sources */,
 				664F5D20F30CE12CD9044334 /* CustomTabBar.swift in Sources */,
 				990DF4E8011212794DFD19F8 /* DGISClient.swift in Sources */,
@@ -426,7 +347,6 @@
 				ED11AB6E1C5BFE2D99C54DC4 /* LegalDocs.swift in Sources */,
 				6B0F12297B508CE65CE9F954 /* LocalizationManager.swift in Sources */,
 				304F3A4049A121BA605E5FEB /* MapAddressPicker.swift in Sources */,
-				98069EC883E01DDC16EEBADE /* MockData.swift in Sources */,
 				F70527E7BBF39E60227C2F62 /* ProfileAndFavoritesViews.swift in Sources */,
 				2D528A3C110BF9EECEE4FEF8 /* ProfileSubscreens.swift in Sources */,
 				A565F31A1C0B518AE5FAEA7A /* RestaurantDetailScreen.swift in Sources */,

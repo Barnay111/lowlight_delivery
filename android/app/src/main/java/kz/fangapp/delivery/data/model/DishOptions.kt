@@ -76,7 +76,8 @@ data class SelectedDishOption(
 
 /** Until the backend sends real modifiers, every dish gets the options of its category. */
 object DishOptionsCatalog {
-    fun groups(item: FoodMenuItem): List<DishOptionGroup> = byCategory[item.categoryId] ?: emptyList()
+    fun groups(item: FoodMenuItem): List<DishOptionGroup> =
+        if (!item.optionsEnabled) emptyList() else byCategory[item.categoryId] ?: emptyList()
 
     /** Default choice for the quick "+" button: first option of each required group */
     fun defaultSelection(item: FoodMenuItem): List<SelectedDishOption> =

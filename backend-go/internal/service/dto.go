@@ -183,7 +183,9 @@ type RestaurantResponse struct {
 	Status              string                 `json:"status"`
 	Slug                *string                `json:"slug"`
 	KaspiLink           *string                `json:"kaspiLink"`
-	DeliveryEnabled     bool                   `json:"deliveryEnabled"`
+	DeliveryEnabled     bool                   `json:"deliveryEnabled"` // delivery can be ordered right now
+	OwnCouriers         bool                   `json:"ownCouriers"`     // the venue has its own couriers
+	DeliveryByVenue     bool                   `json:"deliveryByVenue"` // orders are carried by the venue's couriers
 	PickupEnabled       bool                   `json:"pickupEnabled"`
 	BookingEnabled      bool                   `json:"bookingEnabled"`
 	CertificatesEnabled bool                   `json:"certificatesEnabled"`
@@ -195,6 +197,14 @@ type RestaurantResponse struct {
 // freeDeliveryForAll mirrors config Delivery.FreeForAll (set once in New): venue cards then
 // show a zero delivery fee, which is what the apps fall back to when the quote is unreachable.
 var freeDeliveryForAll bool
+
+// venueCouriersOnly mirrors config Delivery.VenueCouriersOnly (set once in New).
+var venueCouriersOnly bool
+
+// deliveryAvailable: while the platform has no couriers, only venues with their own deliver.
+func deliveryAvailable(r *store.Restaurant) bool {
+	return r.DeliveryEnabled && (!venueCouriersOnly || r.OwnCouriers)
+}
 
 var zero = decimal.Zero
 
@@ -215,7 +225,8 @@ func toRestaurant(r *store.Restaurant, hours []WorkingHoursResponse) RestaurantR
 		DeliveryTimeMin: r.DeliveryTimeMin, DeliveryTimeMax: r.DeliveryTimeMax,
 		DeliveryFee: venueDeliveryFee(r.DeliveryFee), MinimumOrder: r.MinimumOrder,
 		Open: r.Open, Status: r.Status, Slug: r.Slug, KaspiLink: r.KaspiLink,
-		DeliveryEnabled: r.DeliveryEnabled, PickupEnabled: r.PickupEnabled, BookingEnabled: r.BookingEnabled,
+		DeliveryEnabled: deliveryAvailable(r), OwnCouriers: r.OwnCouriers, DeliveryByVenue: venueCouriersOnly,
+		PickupEnabled: r.PickupEnabled, BookingEnabled: r.BookingEnabled,
 		CertificatesEnabled: r.CertificatesEnabled, ModerationStatus: r.ModerationStatus,
 		CuisineTags: emptyIfNil(r.CuisineTags), WorkingHours: emptyIfNil(hours),
 	}
@@ -324,6 +335,9 @@ type OrderResponse struct {
 	BonusEarned        decimal.Decimal     `json:"bonusEarned"`
 	CourierName        *string             `json:"courierName"` // courier on the way; null until one takes the order
 	CourierPhone       *string             `json:"courierPhone"`
+	DeliveryByVenue    bool                `json:"deliveryByVenue"` // delivery carried by the venue's own courier
+	TableID            *string             `json:"tableId"`         // dine_in: the table to serve
+	TableNumber        *string             `json:"tableNumber"`     // dine_in: shown to the waiter
 }
 
 type OrderItemResponse struct {
@@ -496,6 +510,8 @@ type CatalogVenue struct {
 	Phone                 *string             `json:"phone"`
 	DeliveryFee           *decimal.Decimal    `json:"deliveryFee"`
 	FreeDeliveryThreshold *decimal.Decimal    `json:"freeDeliveryThreshold"`
+	DeliveryEnabled       bool                `json:"deliveryEnabled"` // false: pickup only
+	DeliveryByVenue       bool                `json:"deliveryByVenue"` // carried by the venue's own couriers
 	Open                  bool                `json:"open"`
 	Tags                  []string            `json:"tags"`
 	Sections              []CatalogSection    `json:"sections"`

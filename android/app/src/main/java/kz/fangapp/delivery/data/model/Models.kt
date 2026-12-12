@@ -37,8 +37,23 @@ data class FoodMenuItem(
     val reviewsCount: Int,
     val imageResName: String,
     val isPopular: Boolean = false,
-    val preparationTime: Int? = null
+    val preparationTime: Int? = null,
+    /** Venue's own menu section ("Комбо", "Донеры"…); null = grouped by the shared food categories */
+    val sectionRu: String? = null,
+    val sectionKk: String? = null,
+    val sectionEn: String? = null,
+    /** Portion size as printed on the venue's menu ("547 г", "500 мл") */
+    val weight: String? = null,
+    /** App-side personalization options apply (off for venues with their own real menu) */
+    val optionsEnabled: Boolean = false
 ) {
+    val section: String?
+        get() = when (LocalizationManager.currentLanguage.value) {
+            AppLanguage.KK -> sectionKk ?: sectionRu
+            AppLanguage.RU -> sectionRu
+            AppLanguage.EN -> sectionEn ?: sectionRu
+        }
+
     val name: String
         get() = when (LocalizationManager.currentLanguage.value) {
             AppLanguage.KK -> nameKk
@@ -66,14 +81,53 @@ fun formatTenge(amount: Double): String {
     return "$formatted ₸"
 }
 
+/** One day of a venue's schedule; dayOfWeek 0 = Sunday … 6 = Saturday, times "HH:mm" */
+data class WorkingDay(val dayOfWeek: Int, val open: String?, val close: String?, val dayOff: Boolean)
+
+/**
+ * The venue's own bonus program (it funds it; the platform only runs it). Bonuses earned at a
+ * venue are spent only at that venue. Rules come from the catalog.
+ */
+data class VenueLoyalty(
+    /** Share of the food total credited after delivery, e.g. 5.0 = 5% */
+    val accrualPercent: Double,
+    /** Max share of the food total payable with bonuses */
+    val maxRedeemPercent: Double,
+    /** Balance burns after this many days without an order at the venue */
+    val inactivityExpiryDays: Int
+) {
+    /** Whole tenge, rounded down, same as the server */
+    fun bonusToEarn(itemsTotal: Double, bonusSpent: Double = 0.0): Double =
+        kotlin.math.floor((itemsTotal - bonusSpent).coerceAtLeast(0.0) * accrualPercent / 100)
+
+    fun maxRedeemable(itemsTotal: Double, balance: Double): Double =
+        minOf(balance, kotlin.math.floor(itemsTotal * maxRedeemPercent / 100))
+}
+
+/** GET /api/v1/loyalty/balances — one row per venue where the client has bonuses */
+data class LoyaltyBalance(
+    val restaurantId: String,
+    /** Matches Restaurant.id (catalog app key) */
+    val venueKey: String?,
+    val restaurantName: String?,
+    val balance: Double,
+    /** ISO-8601; null when the venue has no rules */
+    val expiresAt: String?,
+    /** false = venue paused its program; the balance can still be spent */
+    val accruing: Boolean,
+    val accrualPercent: Double?,
+    val maxRedeemPercent: Double?
+)
+
 data class Restaurant(
     val id: String,
+    /** Database id on the backend (orders) */
+    val backendId: String? = null,
     val name: String,
     val rating: Double,
     val reviewsCount: Int,
     val deliveryTimeMin: Int,
     val deliveryTimeMax: Int,
-    val priceCategory: String,
     val cuisineTypeRu: String,
     val cuisineTypeKk: String,
     val cuisineTypeEn: String,
@@ -85,8 +139,40 @@ data class Restaurant(
     val freeDeliveryThreshold: Double = 15.0,
     val isOpen: Boolean = true,
     val tags: List<String> = emptyList(),
-    val menuItems: List<FoodMenuItem> = emptyList()
+    val menuItems: List<FoodMenuItem> = emptyList(),
+    /** Venue phone and weekly hours as entered on the backend; empty when not filled in */
+    val phone: String? = null,
+    val workingHours: List<WorkingDay> = emptyList(),
+    /** Venue bonus program; null when the venue has none */
+    val loyalty: VenueLoyalty? = null,
+    /** false: the venue has no couriers of its own, so pickup only */
+    val deliveryEnabled: Boolean = true,
+    /** Delivery is carried by the venue's own courier, not by Lowlight */
+    val deliveryByVenue: Boolean = false
 ) {
+    /** "Ежедневно 09:00 – 22:00", or one line per day (Mon…Sun); null when hours are not filled in */
+    val workingHoursDisplay: String?
+        get() {
+            if (workingHours.isEmpty()) return null
+            val lang = LocalizationManager.currentLanguage.value
+            fun range(d: WorkingDay): String =
+                if (d.dayOff || d.open == null || d.close == null)
+                    when (lang) { AppLanguage.EN -> "closed"; AppLanguage.KK -> "демалыс"; else -> "выходной" }
+                else "${d.open} – ${d.close}"
+            val byDay = workingHours.associateBy { it.dayOfWeek }
+            if (byDay.size == 7 && workingHours.map(::range).toSet().size == 1) {
+                val daily = when (lang) { AppLanguage.EN -> "Daily"; AppLanguage.KK -> "Күн сайын"; else -> "Ежедневно" }
+                return "$daily ${range(workingHours.first())}"
+            }
+            val names = when (lang) {
+                AppLanguage.EN -> listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+                AppLanguage.KK -> listOf("Жс", "Дс", "Сс", "Ср", "Бс", "Жм", "Сн")
+                else -> listOf("Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб")
+            }
+            return listOf(1, 2, 3, 4, 5, 6, 0).mapNotNull { i -> byDay[i]?.let { "${names[i]}  ${range(it)}" } }
+                .joinToString("\n")
+        }
+
     val cuisineType: String
         get() = when (LocalizationManager.currentLanguage.value) {
             AppLanguage.KK -> cuisineTypeKk
@@ -101,10 +187,10 @@ data class Restaurant(
         }
 
     val cuisineAndPriceDisplay: String
-        get() = "$priceCategory $cuisineType"
+        get() = cuisineType
 
     val formattedRating: String
-        get() = String.format("%.1f", rating)
+        get() = if (reviewsCount == 0) kz.fangapp.delivery.data.state.LocalizationManager.tr("new_badge") else String.format("%.1f", rating)
 
     val formattedReviewsCount: String
         get() = if (reviewsCount >= 1000) String.format("%.1fk", reviewsCount / 1000.0) else "$reviewsCount"
@@ -169,5 +255,9 @@ data class PlacedOrder(
     val paymentMethod: String,
     val orderType: String,
     val status: String,
-    val estimatedDeliveryTime: String
+    val estimatedDeliveryTime: String,
+    /** Venue bonuses spent on this order (already subtracted from total) */
+    val bonusSpent: Double = 0.0,
+    /** Venue bonuses credited once the order is delivered */
+    val bonusToEarn: Double = 0.0
 )

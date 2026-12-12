@@ -42,6 +42,7 @@ var (
 	orderTypeRe     = regexp.MustCompile(`^(delivery|pickup)$`)
 	paymentRe       = regexp.MustCompile(`^(cash|kaspi|kaspi_pay|halyk_epay)$`)
 	groupPaymentRe  = regexp.MustCompile(`^(cash|kaspi)$`)
+	dineInPaymentRe = regexp.MustCompile(`^(kaspi_pay|halyk_epay)$`)
 	orderStatusRe   = regexp.MustCompile(`^(pending|confirmed|preparing|ready|delivering|delivered|cancelled)$`)
 	moderationRe    = regexp.MustCompile(`^(approved|rejected)$`)
 	paymentResultRe = regexp.MustCompile(`^(paid|failed)$`)

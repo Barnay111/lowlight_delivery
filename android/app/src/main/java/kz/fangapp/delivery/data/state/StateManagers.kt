@@ -12,7 +12,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import kz.fangapp.delivery.data.model.FoodMenuItem
 import kz.fangapp.delivery.data.model.Restaurant
-import kz.fangapp.delivery.data.repository.MockData
 
 enum class OrderType(val key: String) {
     DELIVERY("order_type_delivery"),
@@ -25,25 +24,13 @@ object CartManager {
     val items = mutableStateListOf<CartItem>()
     var orderType = mutableStateOf(OrderType.DELIVERY)
     var deliveryFee = mutableStateOf(700.0)
+    /** Surcharge for a small basket (priced by the server with the delivery) */
+    var smallOrderFee = mutableStateOf(0.0)
     var fixedDiscount = mutableStateOf(1000.0)
     var activeRestaurantId = mutableStateOf("rest_bk")
     var activeRestaurantName = mutableStateOf("The Burger King")
-
-    init {
-        populateInitialMockCart()
-    }
-
-    fun populateInitialMockCart() {
-        items.clear()
-        val burger = MockData.burgerKingMenu.firstOrNull() ?: return
-        items.add(CartItem(menuItem = burger, quantity = 1, restaurantId = "rest_bk", restaurantName = "The Burger King"))
-        items.add(CartItem(menuItem = burger, quantity = 1, restaurantId = "rest_bk", restaurantName = "The Burger King"))
-        items.add(CartItem(menuItem = burger, quantity = 1, restaurantId = "rest_bk", restaurantName = "The Burger King"))
-        activeRestaurantId.value = "rest_bk"
-        activeRestaurantName.value = "The Burger King"
-        deliveryFee.value = 700.0
-        fixedDiscount.value = 1000.0
-    }
+    /** Pay part of the order with this venue's bonuses (as much as the venue allows) */
+    var useBonuses = mutableStateOf(false)
 
     val subtotal: Double
         get() = items.sumOf { it.totalItemPrice }
@@ -54,8 +41,31 @@ object CartManager {
     val total: Double
         get() {
             if (items.isEmpty()) return 0.0
-            return maxOf(0.0, subtotal + deliveryFee.value - discount)
+            return maxOf(0.0, subtotal + deliveryFee.value + smallOrderFee.value - discount)
         }
+
+    val activeRestaurant: Restaurant?
+        get() = CatalogStore.restaurant(activeRestaurantId.value)
+
+    /** Bonuses taken off this order; 0 unless the client switched them on */
+    val bonusToSpend: Double
+        get() {
+            if (!useBonuses.value || items.isEmpty()) return 0.0
+            val restaurant = activeRestaurant ?: return 0.0
+            return LoyaltyManager.maxRedeemable(restaurant, subtotal)
+        }
+
+    /** Bonuses this order will earn after delivery (on the food actually paid for, as the server counts) */
+    val bonusToEarn: Double
+        get() {
+            if (items.isEmpty()) return 0.0
+            val rules = activeRestaurant?.loyalty ?: return 0.0
+            return rules.bonusToEarn(subtotal, bonusToSpend)
+        }
+
+    /** What the client pays: total minus bonuses */
+    val totalToPay: Double
+        get() = maxOf(0.0, total - bonusToSpend)
 
     val totalItemCount: Int
         get() = items.sumOf { it.quantity }
@@ -69,9 +79,14 @@ object CartManager {
     ) {
         if (activeRestaurantId.value != restaurant.id && items.isNotEmpty()) {
             items.clear()
+            useBonuses.value = false
         }
         activeRestaurantId.value = restaurant.id
         activeRestaurantName.value = restaurant.name
+        if (items.isEmpty()) { // new basket: the venue's price until the server prices it
+            deliveryFee.value = restaurant.deliveryFee
+            smallOrderFee.value = 0.0
+        }
 
         val chosen = options ?: DishOptionsCatalog.defaultSelection(menuItem)
         // Same dish with the same options → one line
@@ -116,6 +131,7 @@ object CartManager {
 
     fun clearCart() {
         items.clear()
+        useBonuses.value = false
     }
 }
 
@@ -239,3 +255,7 @@ object SavedCardsManager {
         prefs?.edit()?.putString(KEY_CARDS, arr.toString())?.putString(KEY_SELECTED, selectedId.value)?.apply()
     }
 }
+
+/** Delivery price label: "Бесплатно" for venues with free delivery */
+fun deliveryFeeText(fee: Double): String =
+    if (fee <= 0.0) LocalizationManager.tr("delivery_free") else kz.fangapp.delivery.data.model.formatTenge(fee)

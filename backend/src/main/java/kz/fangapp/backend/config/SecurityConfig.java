@@ -34,9 +34,10 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/v1/auth/**", "/actuator/health", "/actuator/info").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/v1/restaurants", "/api/v1/restaurants/**", "/api/v1/categories", "/api/v1/categories/**", "/api/v1/menu-items/**", "/uploads/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/v1/payments/webhook").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/restaurants", "/api/v1/restaurants/**", "/api/v1/categories", "/api/v1/categories/**", "/api/v1/menu-items/**", "/api/v1/catalog", "/uploads/**", "/catalog/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/payments/webhook", "/api/v1/delivery/quote").permitAll()
                 .requestMatchers("/api/v1/webhooks/whatsapp").permitAll()
+                .requestMatchers("/api/v1/courier/**").hasRole("COURIER")
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);

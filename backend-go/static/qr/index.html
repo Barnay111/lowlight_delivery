@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FF5A1F">
+<meta name="referrer" content="no-referrer">
+<title>Меню</title>
+<style>
+  :root {
+    --primary: #FF5A1F; --primary-light: #FFF2EC; --bg: #F8F9FA; --card: #fff; --text: #1A1A1A;
+    --muted: #8E8E93; --line: #EEEEEE; --green: #10B981; --amber: #F59E0B; --red: #EF4444;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+  input, textarea { font: inherit; }
+  .hidden { display: none !important; }
+  .wrap { max-width: 640px; margin: 0 auto; }
+
+  header.top { background: var(--card); padding: 18px 16px 12px; }
+  .venue { display: flex; gap: 12px; align-items: center; }
+  .venue img { width: 52px; height: 52px; border-radius: 14px; object-fit: cover; background: var(--line); }
+  .venue h1 { font-size: 21px; margin: 0; line-height: 1.2; }
+  .table-pill { display: inline-flex; gap: 6px; align-items: center; margin-top: 4px; padding: 3px 10px;
+    border-radius: 999px; background: var(--primary-light); color: var(--primary); font-weight: 700; font-size: 14px; }
+  .lang { margin-left: auto; display: flex; background: var(--bg); border-radius: 999px; padding: 3px; }
+  .lang button { padding: 5px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .lang button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+  nav.cats { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line);
+    overflow-x: auto; white-space: nowrap; padding: 8px 12px; scrollbar-width: none; }
+  nav.cats::-webkit-scrollbar { display: none; }
+  nav.cats button { padding: 8px 14px; border-radius: 999px; font-weight: 600; font-size: 15px; }
+  nav.cats button.active { background: var(--text); color: #fff; }
+
+  .notice { margin: 12px 16px 0; padding: 12px 14px; border-radius: 14px; font-size: 15px; }
+  .notice.warn { background: #FEF3C7; }
+  .notice.link { background: var(--primary-light); color: var(--text); display: flex; align-items: center; gap: 10px;
+    width: calc(100% - 32px); text-align: left; }
+  .notice.link b { color: var(--primary); margin-left: auto; white-space: nowrap; }
+
+  section.cat { padding: 6px 16px 0; scroll-margin-top: 56px; }
+  section.cat h2 { font-size: 20px; margin: 18px 0 10px; }
+  .item { display: flex; gap: 12px; background: var(--card); border-radius: var(--radius); padding: 12px; margin-bottom: 10px; }
+  .item img, .item .ph { width: 96px; height: 96px; border-radius: 14px; object-fit: cover; flex: none; background: var(--line); }
+  .item .body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .item h3 { font-size: 16px; margin: 0 0 4px; }
+  .item p { margin: 0; color: var(--muted); font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden; }
+  .item .row { margin-top: auto; padding-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .price { font-weight: 700; }
+  .price s { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 4px; }
+  .item.off { opacity: .5; }
+  .add { background: var(--primary-light); color: var(--primary); font-weight: 700; padding: 8px 14px; border-radius: 12px; }
+  .stepper { display: inline-flex; align-items: center; background: var(--primary); color: #fff; border-radius: 12px; }
+  .stepper button { width: 36px; height: 36px; font-size: 20px; font-weight: 700; color: #fff; }
+  .stepper span { min-width: 22px; text-align: center; font-weight: 700; }
+
+  .spacer { height: 110px; }
+  .cartbar { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, var(--bg) 30%); z-index: 10; }
+  .btn { display: flex; width: 100%; align-items: center; justify-content: center; gap: 10px; background: var(--primary);
+    color: #fff; font-weight: 700; font-size: 17px; padding: 16px; border-radius: 16px; }
+  .btn:disabled { opacity: .5; }
+  .btn.secondary { background: #F2F3F5; color: var(--text); }
+  .btn .count { background: rgba(255,255,255,.25); border-radius: 999px; padding: 1px 9px; font-size: 15px; }
+  .btn .sum { margin-left: auto; }
+
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 20; display: flex; align-items: flex-end; }
+  .sheet { background: var(--card); width: 100%; max-width: 640px; margin: 0 auto; border-radius: 22px 22px 0 0;
+    max-height: 92vh; overflow-y: auto; padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); }
+  .sheet .grip { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 4px auto 10px; }
+  .sheet h2 { margin: 4px 0 12px; font-size: 22px; }
+  .line { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .line .name { flex: 1; }
+  .line .name small { display: block; color: var(--muted); }
+  label.field { display: block; margin-top: 14px; font-size: 14px; color: var(--muted); }
+  label.field input, label.field textarea { display: block; width: 100%; margin-top: 6px; padding: 12px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 16px; resize: none; }
+  fieldset { border: 0; padding: 0; margin: 16px 0 0; }
+  legend { font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+  .pay { display: flex; align-items: center; gap: 10px; padding: 12px; border: 2px solid var(--line); border-radius: 14px; margin-bottom: 8px; }
+  .pay:has(input:checked) { border-color: var(--primary); background: var(--primary-light); }
+  .pay input { accent-color: var(--primary); width: 20px; height: 20px; }
+  .total { display: flex; justify-content: space-between; font-size: 18px; font-weight: 700; margin: 16px 0 12px; }
+  .err { color: var(--red); font-size: 14px; margin: 8px 0 0; min-height: 1px; }
+
+  .screen { padding: 24px 16px; }
+  .card { background: var(--card); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; }
+  .big-table { font-size: 15px; color: var(--muted); text-align: center; }
+  .big-table b { display: block; font-size: 44px; color: var(--text); line-height: 1.1; }
+  .status-title { font-size: 24px; font-weight: 800; text-align: center; margin: 6px 0 4px; }
+  .status-sub { text-align: center; color: var(--muted); margin: 0; }
+  .steps { list-style: none; padding: 0; margin: 18px 0 0; }
+  .steps li { display: flex; gap: 12px; align-items: center; padding: 8px 0; color: var(--muted); }
+  .steps li .dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); flex: none;
+    display: grid; place-items: center; font-size: 14px; color: #fff; }
+  .steps li.done { color: var(--text); }
+  .steps li.done .dot { background: var(--green); border-color: var(--green); }
+  .steps li.now { color: var(--text); font-weight: 700; }
+  .steps li.now .dot { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-light); }
+  .ready { background: #ECFDF5; }
+  .ready .status-title { color: #047857; }
+  .muted { color: var(--muted); }
+  .center { text-align: center; }
+  .loader { padding: 80px 16px; text-align: center; color: var(--muted); }
+  .demo-tag { display: inline-block; font-size: 12px; font-weight: 700; color: var(--amber); background: #FEF3C7;
+    border-radius: 999px; padding: 2px 8px; }
+  @media (prefers-reduced-motion: no-preference) { .now .dot { animation: pulse 1.6s infinite; } }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 8px var(--primary-light); } }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="loader" id="loader">…</div></div>
+
+<script>
+"use strict";
+(() => {
+  const token = decodeURIComponent((location.pathname.split("/")[2] || "")).toLowerCase();
+  const app = document.getElementById("app");
+
+  // --- i18n ---------------------------------------------------------------------------------
+  const T = {
+    ru: {
+      table: "Стол", notFound: "QR-код не найден", notFoundSub: "Возможно, его заменили. Попросите официанта о помощи.",
+      closed: "Заведение сейчас не принимает заказы", unavailable: "Нет в наличии", add: "Добавить",
+      cart: "Корзина", yourOrder: "Ваш заказ", name: "Ваше имя (необязательно)", notes: "Комментарий для кухни",
+      notesPh: "Например: без лука", payWith: "Оплата", kaspi_pay: "Kaspi Pay", halyk_epay: "Банковская карта",
+      total: "Итого", pay: "Оплатить", sending: "Отправляем…", myOrders: "Ваш заказ", open: "Открыть",
+      back: "Вернуться в меню", orderMore: "Заказать ещё", checkout: "Оплата заказа",
+      demoNote: "Тестовая оплата: платёжная система ещё не подключена, деньги не списываются.",
+      payNow: "Оплатить", paying: "Оплачиваем…", order: "Заказ",
+      s_unpaid: "Ожидает оплаты", s_unpaid_sub: "Заказ уйдёт на кухню сразу после оплаты.",
+      s_pending: "Оплачено", s_pending_sub: "Кухня скоро примет заказ.",
+      s_cooking: "Готовим", s_cooking_sub: "Повар уже занялся вашим заказом.",
+      s_ready: "Готово!", s_ready_sub: "Официант уже несёт заказ к вашему столу.",
+      s_served: "Приятного аппетита!", s_served_sub: "Заказ подан.",
+      s_cancelled: "Заказ отменён", s_cancelled_sub: "Деньги вернутся на карту. Если есть вопросы, позовите официанта.",
+      s_failed: "Оплата не прошла", s_failed_sub: "Попробуйте ещё раз или выберите другой способ.",
+      st_paid: "Оплачен", st_cooking: "Готовится", st_ready: "Несут к столу", st_served: "Подан",
+      retry: "Повторить", error: "Не получилось. Проверьте интернет и попробуйте снова.", guest: "Гость",
+    },
+    kk: {
+      table: "Үстел", notFound: "QR-код табылмады", notFoundSub: "Мүмкін, ол ауыстырылған. Даяшыдан көмек сұраңыз.",
+      closed: "Мекеме қазір тапсырыс қабылдамайды", unavailable: "Қолжетімсіз", add: "Қосу",
+      cart: "Себет", yourOrder: "Сіздің тапсырысыңыз", name: "Атыңыз (міндетті емес)", notes: "Асханаға пікір",
+      notesPh: "Мысалы: пиязсыз", payWith: "Төлем", kaspi_pay: "Kaspi Pay", halyk_epay: "Банк картасы",
+      total: "Барлығы", pay: "Төлеу", sending: "Жіберілуде…", myOrders: "Сіздің тапсырысыңыз", open: "Ашу",
+      back: "Мәзірге оралу", orderMore: "Тағы тапсырыс беру", checkout: "Тапсырысты төлеу",
+      demoNote: "Сынақ төлемі: төлем жүйесі әлі қосылмаған, ақша алынбайды.",
+      payNow: "Төлеу", paying: "Төленуде…", order: "Тапсырыс",
+      s_unpaid: "Төлем күтілуде", s_unpaid_sub: "Төлегеннен кейін тапсырыс асханаға жіберіледі.",
+      s_pending: "Төленді", s_pending_sub: "Асхана жақында тапсырысты қабылдайды.",
+      s_cooking: "Дайындап жатырмыз", s_cooking_sub: "Аспаз тапсырысыңызбен айналысып жатыр.",
+      s_ready: "Дайын!", s_ready_sub: "Даяшы тапсырысты үстеліңізге әкеле жатыр.",
+      s_served: "Ас болсын!", s_served_sub: "Тапсырыс берілді.",
+      s_cancelled: "Тапсырыс тоқтатылды", s_cancelled_sub: "Ақша картаға қайтарылады. Сұрақ болса, даяшыны шақырыңыз.",
+      s_failed: "Төлем өтпеді", s_failed_sub: "Қайталап көріңіз немесе басқа тәсілді таңдаңыз.",
+      st_paid: "Төленді", st_cooking: "Дайындалуда", st_ready: "Үстелге әкелуде", st_served: "Берілді",
+      retry: "Қайталау", error: "Болмады. Интернетті тексеріп, қайталап көріңіз.", guest: "Қонақ",
+    },
+  };
+  let lang = localStorage.getItem("qr_lang") || ((navigator.language || "").startsWith("kk") ? "kk" : "ru");
+  const t = (k) => (T[lang] && T[lang][k]) || T.ru[k] || k;
+  const pick = (o, base) => o[base + (lang === "kk" ? "Kk" : "Ru")] || o[base + "Ru"] || o[base + "Kk"] || o[base + "En"] || "";
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const money = (v) => new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(Number(v) || 0) + " ₸";
+  const safeImg = (u) => (typeof u === "string" && /^(https?:\/\/|\/)/.test(u) ? u : "");
+
+  // --- API with a guest session ---------------------------------------------------------------
+  const AUTH_KEY = "qr_auth";
+  let auth = JSON.parse(localStorage.getItem(AUTH_KEY) || "null");
+  const saveAuth = (a) => { auth = a ? { accessToken: a.accessToken, refreshToken: a.refreshToken } : null;
+    localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); };
+
+  async function raw(method, path, body, withAuth) {
+    const headers = { "Content-Type": "application/json" };
+    if (withAuth && auth) headers.Authorization = "Bearer " + auth.accessToken;
+    const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+    let data = null;
+    try { data = await res.json(); } catch (_) {}
+    return { status: res.status, data };
+  }
+  async function ensureAuth() {
+    if (auth) return;
+    const r = await raw("POST", "/api/v1/auth/guest");
+    if (r.status !== 200) throw new Error("auth");
+    saveAuth(r.data);
+  }
+  async function refreshAuth() {
+    if (auth && auth.refreshToken) {
+      const r = await raw("POST", "/api/v1/auth/refresh", { refreshToken: auth.refreshToken });
+      if (r.status === 200) { saveAuth(r.data); return; }
+    }
+    saveAuth(null); // refresh expired: a new guest (older orders of this phone are no longer readable)
+    await ensureAuth();
+  }
+  async function api(method, path, body) {
+    await ensureAuth();
+    let r = await raw(method, path, body, true);
+    if (r.status === 401) { await refreshAuth(); r = await raw(method, path, body, true); }
+    if (r.status < 200 || r.status >= 300) {
+      const err = new Error((r.data && r.data.message) || "HTTP " + r.status);
+      err.status = r.status;
+      throw err;
+    }
+    return r.data;
+  }
+
+  // --- State ------------------------------------------------------------------------------------
+  const CART_KEY = "qr_cart_" + token, ORDERS_KEY = "qr_orders_" + token;
+  let menu = null;            // TableMenuResponse
+  let cart = JSON.parse(localStorage.getItem(CART_KEY) || "{}"); // menuItemId -> qty
+  let pollTimer = null;
+  const saveCart = () => localStorage.setItem(CART_KEY, JSON.stringify(cart));
+  const myOrders = () => JSON.parse(localStorage.getItem(ORDERS_KEY) || "[]");
+  const rememberOrder = (id) => localStorage.setItem(ORDERS_KEY, JSON.stringify([id, ...myOrders().filter((x) => x !== id)].slice(0, 10)));
+  const itemsById = () => Object.fromEntries((menu ? menu.menu.menuItems : []).map((m) => [m.id, m]));
+  const cartLines = () => { const by = itemsById(); return Object.entries(cart).filter(([id, q]) => by[id] && q > 0).map(([id, q]) => ({ item: by[id], qty: q })); };
+  const cartCount = () => cartLines().reduce((n, l) => n + l.qty, 0);
+  const cartTotal = () => cartLines().reduce((s, l) => s + Number(l.item.price) * l.qty, 0);
+  const isOpen = () => menu && menu.menu.restaurant.status === "open";
+
+  function go(query) {
+    history.pushState(null, "", location.pathname + (query ? "?" + query : ""));
+    route();
+  }
+  window.addEventListener("popstate", () => route());
+
+  function setLang(l) { lang = l; localStorage.setItem("qr_lang", l); document.documentElement.lang = l; route(); }
+
+  // --- Screens ----------------------------------------------------------------------------------
+  function renderNotFound() {
+    app.innerHTML = `<div class="screen center"><div class="card"><div class="status-title">${esc(t("notFound"))}</div>
+      <p class="status-sub">${esc(t("notFoundSub"))}</p></div></div>`;
+  }
+
+  function renderError(retry) {
+    app.innerHTML = `<div class="screen center"><div class="card"><p>${esc(t("error"))}</p>
+      <button class="btn" id="retry">${esc(t("retry"))}</button></div></div>`;
+    document.getElementById("retry").onclick = retry;
+  }
+
+  function header() {
+    const r = menu.menu.restaurant;
+    const logo = safeImg(r.imageUrl);
+    return `<header class="top"><div class="venue">
+      ${logo ? `<img src="${esc(logo)}" alt="">` : ""}
+      <div><h1>${esc(pick(r, "name"))}</h1>
+      <span class="table-pill">${esc(t("table"))} ${esc(menu.table.tableNumber)}</span></div>
+      <div class="lang" role="group" aria-label="Language">
+        <button data-lang="kk" aria-pressed="${lang === "kk"}">ҚАЗ</button>
+        <button data-lang="ru" aria-pressed="${lang === "ru"}">РУС</button></div>
+    </div></header>`;
+  }
+
+  function stepper(id, qty) {
+    return qty > 0
+      ? `<span class="stepper"><button data-dec="${esc(id)}" aria-label="−">−</button><span>${qty}</span><button data-inc="${esc(id)}" aria-label="+">+</button></span>`
+      : `<button class="add" data-inc="${esc(id)}">${esc(t("add"))}</button>`;
+  }
+
+  function renderMenu() {
+    clearInterval(pollTimer);
+    const m = menu.menu;
+    const cats = [...m.categories].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+    const groups = cats.map((c) => ({ c, items: m.menuItems.filter((i) => i.categoryId === c.id) })).filter((g) => g.items.length);
+    const known = new Set(cats.map((c) => c.id));
+    const rest = m.menuItems.filter((i) => !i.categoryId || !known.has(i.categoryId));
+    if (rest.length) groups.push({ c: { id: "other", nameRu: "Другое", nameKk: "Басқа" }, items: rest });
+
+    const active = myOrders()[0];
+    app.innerHTML = header()
+      + `<nav class="cats" aria-label="Categories">${groups.map((g) => `<button data-cat="${esc(g.c.id)}">${esc(pick(g.c, "name"))}</button>`).join("")}</nav>`
+      + (isOpen() ? "" : `<div class="notice warn">${esc(t("closed"))}</div>`)
+      + (active ? `<button class="notice link" data-order="${esc(active)}">🍽 ${esc(t("myOrders"))}<b>${esc(t("open"))} →</b></button>` : "")
+      + groups.map((g) => `<section class="cat" id="cat-${esc(g.c.id)}"><h2>${esc(pick(g.c, "name"))}</h2>${g.items.map(itemCard).join("")}</section>`).join("")
+      + `<div class="spacer"></div><div class="cartbar" id="cartbar"></div>`;
+    bindCommon();
+    app.querySelectorAll("[data-cat]").forEach((b) => b.onclick = () => {
+      document.getElementById("cat-" + b.dataset.cat).scrollIntoView({ behavior: "smooth" });
+    });
+    const links = app.querySelectorAll("[data-cat]");
+    const sections = app.querySelectorAll("section.cat");
+    const onScroll = () => {
+      let cur = sections[0];
+      sections.forEach((s) => { if (s.getBoundingClientRect().top < 120) cur = s; });
+      links.forEach((l) => l.classList.toggle("active", cur && "cat-" + l.dataset.cat === cur.id));
+    };
+    window.onscroll = onScroll; onScroll();
+    renderCartBar();
+  }
+
+  function itemCard(i) {
+    const img = safeImg((i.image && i.image.small) || i.imageUrl);
+    const off = !i.orderable;
+    const old = i.originalPrice && Number(i.originalPrice) > Number(i.price) ? `<s>${money(i.originalPrice)}</s>` : "";
+    return `<article class="item${off ? " off" : ""}">
+      ${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<div class="ph"></div>`}
+      <div class="body"><h3>${esc(pick(i, "name"))}</h3><p>${esc(pick(i, "description"))}</p>
+      <div class="row"><span class="price">${money(i.price)}${old}</span>
+      <span data-slot="${esc(i.id)}">${off ? `<span class="muted">${esc(t("unavailable"))}</span>` : (isOpen() ? stepper(i.id, cart[i.id] || 0) : "")}</span></div></div>
+    </article>`;
+  }
+
+  function changeQty(id, delta) {
+    const q = Math.max(0, Math.min(50, (cart[id] || 0) + delta));
+    if (q) cart[id] = q; else delete cart[id];
+    saveCart();
+    const slot = app.querySelector(`[data-slot="${CSS.escape(id)}"]`);
+    if (slot) slot.innerHTML = stepper(id, q);
+    renderCartBar();
+    const sheet = document.getElementById("sheet");
+    if (sheet) { if (cartCount()) renderCartSheet(); else closeSheet(); }
+  }
+
+  function bindCommon() {
+    app.onclick = (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.inc) changeQty(b.dataset.inc, 1);
+      else if (b.dataset.dec) changeQty(b.dataset.dec, -1);
+      else if (b.dataset.lang) setLang(b.dataset.lang);
+      else if (b.dataset.order) go("order=" + encodeURIComponent(b.dataset.order));
+    };
+  }
+
+  function renderCartBar() {
+    const bar = document.getElementById("cartbar");
+    if (!bar) return;
+    const n = cartCount();
+    bar.classList.toggle("hidden", n === 0 || !isOpen());
+    bar.innerHTML = `<button class="btn" id="open-cart"><span class="count">${n}</span>${esc(t("cart"))}<span class="sum">${money(cartTotal())}</span></button>`;
+    document.getElementById("open-cart").onclick = renderCartSheet;
+  }
+
+  function closeSheet() { const s = document.getElementById("sheet"); if (s) s.remove(); document.body.style.overflow = ""; }
+
+  function renderCartSheet() {
+    const prev = document.getElementById("sheet");
+    const kept = prev ? { name: prev.querySelector("#name").value, notes: prev.querySelector("#notes").value,
+      pm: (prev.querySelector("input[name=pm]:checked") || {}).value } : null;
+    closeSheet();
+    const methods = menu.paymentMethods || ["kaspi_pay"];
+    const el = document.createElement("div");
+    el.className = "sheet-bg"; el.id = "sheet";
+    el.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"><div class="grip"></div>
+      <h2 id="sheet-title">${esc(t("yourOrder"))} · ${esc(t("table"))} ${esc(menu.table.tableNumber)}</h2>
+      ${cartLines().map((l) => `<div class="line"><div class="name">${esc(pick(l.item, "name"))}<small>${money(Number(l.item.price) * l.qty)}</small></div>${stepper(l.item.id, l.qty)}</div>`).join("")}
+      <label class="field">${esc(t("name"))}<input id="name" maxlength="100" autocomplete="given-name"></label>
+      <label class="field">${esc(t("notes"))}<textarea id="notes" rows="2" maxlength="500" placeholder="${esc(t("notesPh"))}"></textarea></label>
+      <fieldset><legend>${esc(t("payWith"))}</legend>
+        ${methods.map((m, i) => `<label class="pay"><input type="radio" name="pm" value="${esc(m)}" ${i === 0 ? "checked" : ""}>${esc(t(m))}</label>`).join("")}
+      </fieldset>
+      <div class="total"><span>${esc(t("total"))}</span><span>${money(cartTotal())}</span></div>
+      <button class="btn" id="submit">${esc(t("pay"))} ${money(cartTotal())}</button>
+      <p class="err" id="err" role="alert"></p></div>`;
+    document.body.appendChild(el);
+    document.body.style.overflow = "hidden";
+    const nameInput = el.querySelector("#name");
+    nameInput.value = kept ? kept.name : (localStorage.getItem("qr_name") || "");
+    if (kept) {
+      el.querySelector("#notes").value = kept.notes;
+      const r = kept.pm && el.querySelector(`input[name=pm][value="${CSS.escape(kept.pm)}"]`);
+      if (r) r.checked = true;
+    }
+    el.onclick = (e) => {
+      if (e.target === el) return closeSheet();
+      const b = e.target.closest("button");
+      if (b && b.dataset.inc) changeQty(b.dataset.inc, 1);
+      else if (b && b.dataset.dec) changeQty(b.dataset.dec, -1);
+    };
+    el.querySelector("#submit").onclick = submitOrder;
+  }
+
+  async function submitOrder() {
+    const sheet = document.getElementById("sheet");
+    const btn = sheet.querySelector("#submit"), err = sheet.querySelector("#err");
+    const name = sheet.querySelector("#name").value.trim();
+    const notes = sheet.querySelector("#notes").value.trim();
+    const pm = (sheet.querySelector("input[name=pm]:checked") || {}).value;
+    btn.disabled = true; btn.textContent = t("sending"); err.textContent = "";
+    try {
+      const order = await api("POST", "/api/v1/qr/" + encodeURIComponent(token) + "/orders", {
+        paymentMethod: pm, customerName: name || null, notes: notes || null,
+        items: cartLines().map((l) => ({ menuItemId: l.item.id, quantity: l.qty })),
+      });
+      if (name) localStorage.setItem("qr_name", name);
+      rememberOrder(order.id);
+      cart = {}; saveCart(); closeSheet();
+      const url = order.paymentUrl || "";
+      if (url.startsWith(location.origin + location.pathname) || url.startsWith(location.pathname)) {
+        go(url.slice(url.indexOf("?") + 1));
+      } else if (/^https:\/\//.test(url)) {
+        location.href = url; // the payment provider returns the guest to ?order=<id>
+      } else {
+        go("order=" + encodeURIComponent(order.id));
+      }
+    } catch (e) {
+      btn.disabled = false; btn.textContent = t("pay") + " " + money(cartTotal());
+      err.textContent = e.status && e.status < 500 && e.message ? e.message : t("error");
+    }
+  }
+
+  async function renderPay(orderId) {
+    clearInterval(pollTimer);
+    let order;
+    try { order = await api("GET", "/api/v1/orders/" + encodeURIComponent(orderId)); }
+    catch (e) { return e.status === 404 || e.status === 403 ? go("") : renderError(() => renderPay(orderId)); }
+    if (order.paymentStatus === "paid") return go("order=" + encodeURIComponent(orderId));
+    app.innerHTML = header() + `<div class="screen"><div class="card">
+      <h2 style="margin:0 0 6px">${esc(t("checkout"))}</h2><span class="demo-tag">DEMO</span>
+      <p class="muted">${esc(t("demoNote"))}</p>
+      ${order.items.map((i) => `<div class="line"><div class="name">${i.quantity} × ${esc(i.name)}</div>${money(Number(i.price) * i.quantity)}</div>`).join("")}
+      <div class="total"><span>${esc(t("total"))}</span><span>${money(order.totalAmount)}</span></div>
+      <button class="btn" id="pay">${esc(t(order.paymentMethod))} · ${esc(t("payNow"))} ${money(order.totalAmount)}</button>
+      <p class="err" id="err" role="alert"></p></div></div>`;
+    bindCommon();
+    const btn = document.getElementById("pay");
+    btn.onclick = async () => {
+      btn.disabled = true; btn.textContent = t("paying");
+      try {
+        await api("POST", "/api/v1/qr/orders/" + encodeURIComponent(orderId) + "/demo-pay");
+        history.replaceState(null, "", location.pathname + "?order=" + encodeURIComponent(orderId));
+        route();
+      } catch (e) {
+        btn.disabled = false; btn.textContent = t("payNow");
+        document.getElementById("err").textContent = e.message || t("error");
+      }
+    };
+  }
+
+  function statusKey(o) {
+    if (o.status === "cancelled") return "cancelled";
+    if (o.paymentStatus === "failed") return "failed";
+    if (o.paymentStatus !== "paid") return "unpaid";
+    return { pending: "pending", confirmed: "cooking", preparing: "cooking", ready: "ready", delivered: "served" }[o.status] || "cooking";
+  }
+
+  async function renderOrder(orderId, silent) {
+    let order;
+    try { order = await api("GET", "/api/v1/orders/" + encodeURIComponent(orderId)); }
+    catch (e) {
+      if (e.status === 404 || e.status === 403) { localStorage.setItem(ORDERS_KEY, JSON.stringify(myOrders().filter((x) => x !== orderId))); return go(""); }
+      if (!silent) renderError(() => renderOrder(orderId));
+      return;
+    }
+    const key = statusKey(order);
+    const rank = { unpaid: 0, pending: 1, cooking: 2, ready: 3, served: 4 }[key];
+    const steps = [["st_paid", 1], ["st_cooking", 2], ["st_ready", 3], ["st_served", 4]];
+    const tableNo = order.tableNumber || (menu && menu.table.tableNumber) || "";
+    app.innerHTML = header() + `<div class="screen">
+      <div class="card ${key === "ready" ? "ready" : ""}" aria-live="polite">
+        <div class="big-table">${esc(t("table"))}<b>${esc(tableNo)}</b></div>
+        <div class="status-title">${esc(t("s_" + key))}</div>
+        <p class="status-sub">${esc(t("s_" + key + "_sub"))}</p>
+        ${rank === undefined ? "" : `<ol class="steps">${steps.map(([k, r]) =>
+          `<li class="${rank >= r ? "done" : rank + 1 === r ? "now" : ""}"><span class="dot">${rank >= r ? "✓" : ""}</span>${esc(t(k))}</li>`).join("")}</ol>`}
+      </div>
+      <div class="card"><div class="muted">${esc(t("order"))} #${esc(order.id.replace(/-/g, "").slice(-5).toUpperCase())}</div>
+        ${order.items.map((i) => `<div class="line"><div class="name">${i.quantity} × ${esc(i.name)}</div>${money(Number(i.price) * i.quantity)}</div>`).join("")}
+        <div class="total"><span>${esc(t("total"))}</span><span>${money(order.totalAmount)}</span></div></div>
+      ${key === "unpaid" && order.paymentUrl ? `<button class="btn" id="pay-again">${esc(t("pay"))} ${money(order.totalAmount)}</button><div style="height:10px"></div>` : ""}
+      <button class="btn secondary" data-back="1">${esc(key === "served" || key === "ready" ? t("orderMore") : t("back"))}</button>
+    </div>`;
+    bindCommon();
+    app.querySelector("[data-back]").addEventListener("click", () => go(""));
+    const again = document.getElementById("pay-again");
+    if (again) again.onclick = () => {
+      const url = order.paymentUrl;
+      if (url.includes("?pay=")) go(url.slice(url.indexOf("?") + 1)); else if (/^https:\/\//.test(url)) location.href = url;
+    };
+    clearInterval(pollTimer);
+    if (key !== "served" && key !== "cancelled") pollTimer = setInterval(() => renderOrder(orderId, true), 5000);
+  }
+
+  // --- Router -----------------------------------------------------------------------------------
+  async function loadMenu() {
+    const r = await raw("GET", "/api/v1/qr/" + encodeURIComponent(token));
+    if (r.status === 404 || r.status === 400) return "notfound";
+    if (r.status !== 200) throw new Error("menu");
+    menu = r.data;
+    document.title = pick(menu.menu.restaurant, "name") + " · " + t("table") + " " + menu.table.tableNumber;
+    return "ok";
+  }
+
+  async function route() {
+    window.onscroll = null;
+    closeSheet();
+    document.documentElement.lang = lang;
+    const q = new URLSearchParams(location.search);
+    try {
+      if (!menu && (await loadMenu()) === "notfound") return renderNotFound();
+    } catch (_) { return renderError(route); }
+    if (q.get("pay")) return renderPay(q.get("pay"));
+    if (q.get("order")) return renderOrder(q.get("order"));
+    renderMenu();
+  }
+
+  if (!/^[0-9a-f]{16,64}$/.test(token)) renderNotFound(); else route();
+})();
+</script>
+</body>
+</html>
